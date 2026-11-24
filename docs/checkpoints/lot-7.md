@@ -2,7 +2,7 @@
 
 ## SYNC-02 : seqlock inter-processus (`crates/fa-sync/src/seqlock.rs`)
 
-Statut : en attente de « compris SYNC-02 ».
+Statut : compris.
 
 **Ce que ça fait.** Une zone de mémoire partagée contient un compteur (mot 0) et une charge utile (mots 1 à N). Le
 collecteur (un seul écrivain) y publie un instantané ; l'interface (n'importe quel nombre de lecteurs) le relit sans
@@ -41,4 +41,4 @@ ses essais et renvoie `Stale`, menace T10 du modèle).
   retirée, seconde lecture du compteur ignorée, écriture simple au lieu d'atomique : **6 mutants sur 6 tués**.
 - À venir : test inter-processus de 10 s avec sommes de contrôle (groupe 3, une fois la mémoire partagée en place).
 
-Compris : _en attente_
+Compris : 2026-11-24
