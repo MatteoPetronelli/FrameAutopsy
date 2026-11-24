@@ -27,6 +27,9 @@ Riot technical questions (stack walks) wait for lot 11. ASM-07 dropped (plain sw
   `(calibrate)` value or hardware-dependent assumption the design relies on; results go to `docs/decisions.md` §5
   before the code that depends on them (lot 6 found in group 5 that most injectors barely touch a trivial frame).
 - The user may start several groups at once ("go groupes 2-4"); each group still ends with the gate.
+- **Improve the environment as you go**: when a friction repeats (manual step, long paste, slow loop, tool misuse),
+  propose a small fix (script, rule, check) in one line, apply it after the user's yes, and at the end of each lot give
+  a short retro (frictions met, fixes made, fixes proposed) before the merge. Never trade a checkpoint or the gate for speed.
 
 ## Source documents (read before acting)
 | File | Content | Read when |
