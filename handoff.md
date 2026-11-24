@@ -11,7 +11,8 @@ The user speaks French (talk to them in French). Code, commits, OpenSpec artifac
 The OpenSpec change exists: `openspec/changes/collector-service/` (lots 8 and 9, `incident-store` and `dashboard`, are
 written too). Follow the working agreement: present the change to the user in French, **wait for their validation**, then
 create the branch `lot-7-collector-service` and go group by group on "go groupe N" (skill `openspec-batch-executor`).
-Each group ends with the gate; each new `unsafe` block gets a French checkpoint and merges after "compris". At the end:
+Each group ends with the gate; each new `unsafe` block gets a French checkpoint in `docs/checkpoints/lot-7.md` (non-blocking for the next group,
+required before the merge: "compris <id>"). Group 1 starts with a measurement spike for the `(calibrate)` values. At the end:
 archive (`openspec archive <id> -y`, fill the `Purpose`), update `CLAUDE.md` and this file, ask the user's go before the
 merge into `main` and the push. Lot 7 also holds the first anti-cheat test, which only the user runs.
 
@@ -124,7 +125,10 @@ in `docs/asm-unsafe-catalog.md`. ASM-07 dropped (lot 6: plain sweep beat `clflus
   anti-cheat tests. No handle on any game process (`OpenProcess` only through `fa-win::process::open_target`, which does
   not exist before lot 12; a source test scans every crate).
 - `unsafe` only in `fa-asm`, `fa-win`, `fa-sync`; every unsafe block has an uppercase `// SAFETY:` and a single unsafe
-  operation. Every new unsafe or asm block gets a French explanation checkpoint; merge after the user says "compris".
+  operation. Every new unsafe or asm block gets a French explanation checkpoint in
+  `docs/checkpoints/lot-<N>.md`; it does not block the next group; merge only once every checkpoint is "compris".
+- Fast tools: `scripts/check.ps1 -Crate <c>` (inner loop), `scripts/mutate.ps1` (mutants, auto-restored); elevated
+  scripts write `measurements/<topic>/<run>/summary.txt`, read it instead of asking for a paste.
 - Earn its place: catalog line first, then reference, parity test, recorded comparison, runtime fallback; a win under 5 %
   is a tie and the reference ships.
 - The GitHub repo is public. `profile.md` and `RIOT_DEVREL_MESSAGE.md` are gitignored and never committed.

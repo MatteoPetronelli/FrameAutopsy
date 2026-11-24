@@ -23,6 +23,10 @@ Riot technical questions (stack walks) wait for lot 11. ASM-07 dropped (plain sw
 - **Publishing**: lot branches stay local and are never pushed. Merge the local branch into `main` (after the user's
   go), then push `main` to `origin`. No remote branch, no PR unless the user asks.
 - Say when a lead is risky, a gain uncertain, or a fact unverified. Never infer a game rule from memory.
+- **Measure before coding**: group 1 of every lot starts with a measurement spike on the target machine for each
+  `(calibrate)` value or hardware-dependent assumption the design relies on; results go to `docs/decisions.md` §5
+  before the code that depends on them (lot 6 found in group 5 that most injectors barely touch a trivial frame).
+- The user may start several groups at once ("go groupes 2-4"); each group still ends with the gate.
 
 ## Source documents (read before acting)
 | File | Content | Read when |
@@ -60,7 +64,12 @@ graphify hook status              # git hooks installed
 powershell -File scripts/gate.ps1 # headers -> fmt --check -> clippy -D warnings -> test -> miri (lot 5+) -> fa lab score (lot 10+) -> graphify
 cargo bench -p fa-asm --bench <module>_vs_<reference>   # when a lot touches a kernel; paste result in the catalog
 cargo sweep --time 14             # disk hygiene (cargo-sweep)
+powershell -File scripts/check.ps1 -Crate fa,fa-win [-Test <filter>]   # inner loop: fmt + clippy + tests of these crates
+powershell -File scripts/mutate.ps1 -File <path> -Find <text> -Replace <text> -Crate <c> [-Test <filter>]   # KILLED/SURVIVED, file restored
 ```
+`check.ps1` never replaces the gate at the end of a group. **Elevated runs**: dev scripts that need admin write under
+`measurements/<topic>/<run>/` and end with a `summary.txt`; give the user one PowerShell line with absolute paths (admin
+PowerShell, not cmd), then read `summary.txt` yourself instead of asking for a paste (`scripts/lab-verify.ps1` does this).
 Dev commands that need an **elevated terminal** (ETW requires admin): `fa capture --seconds N`, `fa lab run <scenario>`,
 `fa lab campaign`. `fa check` and `fa lab score` run without admin.
 
@@ -92,7 +101,10 @@ Dev commands that need an **elevated terminal** (ETW requires admin): `fa captur
   syntax, precise `options`; `global_asm!` only with `.seh_proc`/`.seh_endproc`. No MASM/NASM/`build.rs` for asm.
 - Every `extern "system"` callback wraps its body in `catch_unwind`. `fa-sync` passes `cargo +nightly miri test -p fa-sync`.
 - **Explanation checkpoint**: each new unsafe/asm block is explained to the user in French (what it does, why it is
-  sound, what breaks it, how it is verified; template in catalog §7). Merge only after the user says "compris".
+  sound, what breaks it, how it is verified; template in catalog §7), written in `docs/checkpoints/lot-<N>.md` (one
+  `## <catalog id>` section; French is the exception to "docs in English") at the end of the group that adds it.
+  Checkpoints do not block the next group; the user answers "compris <id>" (or "compris" for all pending) and the file
+  records the date. **No merge into `main` while a checkpoint is pending.**
 
 ## Performance invariants
 - Hot path (ETW callback → SPSC ring → 10 s window → trigger) is allocation-free, proven with the counting allocator;
@@ -118,7 +130,7 @@ Dev commands that need an **elevated terminal** (ETW requires admin): `fa captur
 ## Skills
 - Always: `rust-cargo`, `ponytail` (global). From lot 0: `frameautopsy-invariants`; from lot 1: `frameautopsy-tos-guard`
   (project skills, created by those lots). `threat-modeling` for lots 7 and 12; `mutation-verified-testing` for guard
-  tests (matrix, `TargetProcess`, thresholds); `openspec-batch-executor` to run a lot from its `tasks.md`.
+  tests (matrix, `TargetProcess`, thresholds; run each mutant with `scripts/mutate.ps1`); `openspec-batch-executor` to run a lot from its `tasks.md`.
 - Vendored (`.claude/skills/`): `rust-unsafe`, `rust-sanitizers-miri`, `memory-model` → `fa-sync`/`fa-win` (lots 5, 7);
   `assembly-x86`, `simd-intrinsics`, `cpu-cache-opt`, `rust-profiling` → `fa-asm` kernels and benches (lots 2–4, 8, 10,
   13); `rust-ffi` → `fa-win`; `property-based-testing` (proptest) → codecs and parsers (lots 8, 15); `sharp-edges` →
