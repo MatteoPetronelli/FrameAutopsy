@@ -5,4 +5,5 @@
 
 #[cfg(feature = "test-support")]
 pub mod counting;
+pub mod seqlock;
 pub mod spsc;

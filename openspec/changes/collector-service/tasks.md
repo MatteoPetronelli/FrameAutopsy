@@ -13,9 +13,9 @@ explanation checkpoint (template: `docs/asm-unsafe-catalog.md` section 7), merge
 
 ## 2. SYNC-02 seqlock (`fa-sync`)
 
-- [ ] 2.1 Write the seqlock over a fixed-layout region with raw pointers cast to `AtomicU64`, relaxed word access and the fences of design D-5, no `volatile`, no `&T` into the region, `// SAFETY:` comments; verify with unit tests of the protocol.
-- [ ] 2.2 Run `cargo +nightly miri test -p fa-sync` with a two-thread writer/reader test; verify Miri reports no data race and no UB.
-- [ ] 2.3 Mutation checks: weaken each ordering and each fence in turn, and use plain access instead of atomics, in a scratch copy; verify each mutant fails a test or Miri, then restore (`mutation-verified-testing`).
+- [x] 2.1 Write the seqlock over a fixed-layout region with raw pointers cast to `AtomicU64`, relaxed word access and the fences of design D-5, no `volatile`, no `&T` into the region, `// SAFETY:` comments; verify with unit tests of the protocol.
+- [x] 2.2 Run `cargo +nightly miri test -p fa-sync` with a two-thread writer/reader test; verify Miri reports no data race and no UB.
+- [x] 2.3 Mutation checks: weaken each ordering and each fence in turn, and use plain access instead of atomics, in a scratch copy; verify each mutant fails a test or Miri, then restore (`mutation-verified-testing`).
 - [ ] 2.4 Cross-process checksum test (writer process, reader process, 10 s, tight loop); verify zero torn snapshots and record the reader retry rate in the catalog.
 - [ ] 2.5 Explanation checkpoint (French) for each memory ordering and fence of the seqlock; verify the user answered "compris".
 - [ ] 2.6 Fill SYNC-02 with the justification for no reference crate and the results; verify the line is updated.
