@@ -27,7 +27,7 @@ pub const fn region_bytes(words: usize) -> usize {
 /// # Safety
 /// `base` points to a region valid for the returned lifetime, 8-aligned, accessed only atomically, and `index` lies
 /// inside it.
-unsafe fn word<'a>(base: *mut u64, index: usize) -> &'a AtomicU64 {
+pub(crate) unsafe fn word<'a>(base: *mut u64, index: usize) -> &'a AtomicU64 {
     // SAFETY: `index` lies inside the region (caller contract), so the offset stays in one allocation.
     let ptr = unsafe { base.add(index) };
     // SAFETY: `ptr` is aligned, valid for `'a` and only accessed atomically (caller contract).

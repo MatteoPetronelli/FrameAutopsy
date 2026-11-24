@@ -16,19 +16,19 @@ explanation checkpoint (template: `docs/asm-unsafe-catalog.md` section 7), merge
 - [x] 2.1 Write the seqlock over a fixed-layout region with raw pointers cast to `AtomicU64`, relaxed word access and the fences of design D-5, no `volatile`, no `&T` into the region, `// SAFETY:` comments; verify with unit tests of the protocol.
 - [x] 2.2 Run `cargo +nightly miri test -p fa-sync` with a two-thread writer/reader test; verify Miri reports no data race and no UB.
 - [x] 2.3 Mutation checks: weaken each ordering and each fence in turn, and use plain access instead of atomics, in a scratch copy; verify each mutant fails a test or Miri, then restore (`mutation-verified-testing`).
-- [ ] 2.4 Cross-process checksum test (writer process, reader process, 10 s, tight loop); verify zero torn snapshots and record the reader retry rate in the catalog.
+- [x] 2.4 Cross-process checksum test (writer process, reader process, 10 s, tight loop); verify zero torn snapshots and record the reader retry rate in the catalog.
 - [x] 2.5 Explanation checkpoint (French) for each memory ordering and fence of the seqlock; verify the user answered "compris".
-- [ ] 2.6 Fill SYNC-02 with the justification for no reference crate and the results; verify the line is updated.
-- [ ] 2.7 Run the gate and verify it is green.
+- [x] 2.6 Fill SYNC-02 with the justification for no reference crate and the results; verify the line is updated.
+- [x] 2.7 Run the gate and verify it is green.
 
 ## 3. Shared memory and pipe (`fa-win`, WIN-04)
 
-- [ ] 3.1 Implement `fa-win::shm` (named mapping, SDDL DACL, RAII, `FILE_MAP_READ` reader); verify with a test that reads the DACL back and compares it to the expected entries, and that the reader view cannot write.
-- [ ] 3.2 Implement the header and slot layout (magic, version, size; frametime ring, probe values, status) on top of the seqlock; verify with a test that a reader rejects a wrong magic, version or size.
-- [ ] 3.3 Implement `fa-win::pipe` (SDDL DACL, first-instance flag, remote clients rejected, length checked before reading the body); verify with a test that a 100 KiB message closes the connection without parsing and that a 64 KiB message is accepted.
-- [ ] 3.4 Extend the OpenProcess source test to the new modules; verify `crates/fa-core/tests/no_open_process.rs` is green and that neither module needs `fa_win::process::open_target`.
+- [x] 3.1 Implement `fa-win::shm` (named mapping, SDDL DACL, RAII, `FILE_MAP_READ` reader); verify with a test that reads the DACL back and compares it to the expected entries, and that the reader view cannot write.
+- [x] 3.2 Implement the header and slot layout (magic, version, size; frametime ring, probe values, status) on top of the seqlock; verify with a test that a reader rejects a wrong magic, version or size.
+- [x] 3.3 Implement `fa-win::pipe` (SDDL DACL, first-instance flag, remote clients rejected, length checked before reading the body); verify with a test that a 100 KiB message closes the connection without parsing and that a 64 KiB message is accepted.
+- [x] 3.4 Extend the OpenProcess source test to the new modules; verify `crates/fa-core/tests/no_open_process.rs` is green and that neither module needs `fa_win::process::open_target`.
 - [ ] 3.5 Explanation checkpoint (French) for each new unsafe block (SDDL conversion, mapping and view, pipe handles); verify the user answered "compris".
-- [ ] 3.6 Run the gate and verify it is green.
+- [x] 3.6 Run the gate and verify it is green.
 
 ## 4. Command schema and untrusted inputs (`fa-core`)
 
