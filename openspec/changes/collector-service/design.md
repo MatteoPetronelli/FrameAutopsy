@@ -101,7 +101,7 @@ kick, error or notice means `forbidden` for that game. Until then the baseline c
 - [Lot 5 API not final] -> the collector uses the capture through its public surface; names are confirmed when the lot 5
   change is validated.
 
-## Threat model (task 1.1, STRIDE; awaiting the user's written approval, task 1.2)
+## Threat model (task 1.1, STRIDE; approved by the user in writing 2026-11-24, task 1.2)
 
 Scope: the elevated `fa-collector`, its command pipe, its shared memory, its install location and the user-writable
 files it reads. Starting point: `docs/architecture.md` section 3. Out of scope for lot 7: actions on other processes
@@ -162,7 +162,7 @@ whitelist and the lot 7 rule "only `GetStatus` acts" bring it down.
   acts); lot 12 re-reviews this table before any command acts on a process.
 - x86-64 strong ordering can hide a seqlock ordering bug: Miri and the mutation checks are the evidence, not the run.
 
-### Changes this model makes to the design (to approve)
+### Changes this model makes to the design (approved 2026-11-24, with the two confirmations: overrides path `%LOCALAPPDATA%\FrameAutopsy\overrides.toml`; the collector does not refuse to run during a matrix game)
 1. D-4 and D-6: ACL for the interactive user becomes the **installing user's SID** (T06). SDDL strings keep SYSTEM and
    Administrators full control; the third ACE is built at install time.
 2. D-5: the seqlock reader bounds its retries and reports a stale snapshot (T10).

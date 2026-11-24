@@ -5,9 +5,9 @@ explanation checkpoint (template: `docs/asm-unsafe-catalog.md` section 7), merge
 
 ## 1. Threat model (before any code)
 
-- [ ] 1.0 Measurement spike (before the overhead budget is relied on): the user runs one elevated script that records the CPU time and private working set of `fa capture` during 5 minutes of normal use and writes `measurements/collector/<run>/summary.txt`; verify the numbers are logged in `docs/decisions.md` section 5 against the `(calibrate)` budget (under 1 % of one logical CPU, under 50 MB).
+- [x] 1.0 Measurement spike (before the overhead budget is relied on): the user runs one elevated script that records the CPU time and private working set of `fa capture` during 5 minutes of normal use and writes `measurements/collector/<run>/summary.txt`; verify the numbers are logged in `docs/decisions.md` section 5 against the `(calibrate)` budget (under 1 % of one logical CPU, under 50 MB).
 - [x] 1.1 Run the `threat-modeling` skill on the command channel and the trust boundary (pipe, shared memory, install location, user-writable inputs), starting from `docs/architecture.md` section 3; verify the model lists assets, actors, threats and controls.
-- [ ] 1.2 Show the model to the user and fix it; verify the user approved it in writing before group 2 starts, and record it as a section of `design.md`.
+- [x] 1.2 Show the model to the user and fix it; verify the user approved it in writing before group 2 starts, and record it as a section of `design.md`.
 - [x] 1.3 Complete the catalog lines SYNC-02 and WIN-04 (and any extra install-side `fa-win` line) before any code; verify the lines exist with "pending".
 - [x] 1.4 Run the gate and verify it is green.
 
