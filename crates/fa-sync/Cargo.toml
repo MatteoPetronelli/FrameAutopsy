@@ -4,10 +4,12 @@ edition.workspace = true
 version.workspace = true
 publish.workspace = true
 
+[dependencies]
+fa-win = { version = "0.0.0", path = "../fa-win" }
+
 [dev-dependencies]
 criterion = "0.8.2"
 rtrb = "0.4"
-fa-win = { version = "0.0.0", path = "../fa-win" }
 
 [features]
 test-support = []

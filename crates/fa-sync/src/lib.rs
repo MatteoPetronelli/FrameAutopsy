@@ -7,4 +7,5 @@
 pub mod counting;
 pub mod layout;
 pub mod seqlock;
+pub mod shared;
 pub mod spsc;

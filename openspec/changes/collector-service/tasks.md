@@ -45,7 +45,7 @@ explanation checkpoint (template: `docs/asm-unsafe-catalog.md` section 7), merge
 - [ ] 5.2 Implement `fa install` / `fa uninstall` (copy to Program Files, ProgramData ACL, `schtasks.exe /Create /XML` with a generated XML pointing only at Program Files, one UAC prompt each); verify in an elevated terminal that the task exists with highest privileges and the right path, and that uninstall removes it.
 - [ ] 5.3 Replaced-binary scenario: verify a non-elevated process cannot overwrite the installed `fa-collector.exe` (access denied) and that the ProgramData ACL denies users write.
 - [ ] 5.4 Document install, reinstall after a rebuild (running executables are locked, so `fa install` again) and uninstall in the project docs; verify the documented commands run as written.
-- [ ] 5.5 Run the gate and verify it is green.
+- [x] 5.5 Run the gate and verify it is green.
 
 ## 6. Overhead budget
 

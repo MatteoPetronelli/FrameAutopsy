@@ -66,6 +66,32 @@ pub enum Reject {
     UnknownRule,
 }
 
+/// What the collector answers on the pipe.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Reply {
+    Status {
+        pid: u32,
+        uptime_s: u64,
+        frames: u64,
+    },
+    /// Parsed and validated; in lot 7 only `GetStatus` has an effect.
+    Accepted,
+    Rejected {
+        reason: String,
+    },
+}
+
+pub fn encode_reply(r: &Reply) -> Vec<u8> {
+    rmp_serde::to_vec_named(r).expect("a reply always serialises")
+}
+
+pub fn decode_reply(bytes: &[u8]) -> Result<Reply, Reject> {
+    if bytes.len() > MAX_MESSAGE {
+        return Err(Reject::TooLarge);
+    }
+    rmp_serde::from_slice(bytes).map_err(|_| Reject::Malformed)
+}
+
 /// Wire form of a command (named fields), for the UI and tests.
 pub fn encode(cmd: &Command) -> Vec<u8> {
     rmp_serde::to_vec_named(cmd).expect("a command always serialises")

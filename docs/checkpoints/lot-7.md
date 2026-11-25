@@ -94,3 +94,27 @@ client muet, en-tête (magic, version, taille) vérifié par le lecteur, Miri su
 drapeau reste en défense en profondeur.
 
 Compris : 2026-11-25
+
+## WIN-04 (suite) : durcissement du collecteur et extrémités sûres de la mémoire (`fa-win/src/harden.rs`, `fa-sync/src/shared.rs`)
+
+Statut : en attente de « compris WIN-04b ».
+
+**`harden.rs`.** (1) `SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32)` : appel sans pointeur, il change la
+politique de recherche de DLL de **ce** processus, qui ne charge plus que depuis System32 (menace T02 : pas de DLL
+déposée dans un dossier modifiable). (2) `CreateMutexW` avec une SDDL SYSTEM + Administrateurs : le mutex
+`Global\FrameAutopsy.Collector` sert d'instance unique ; si le nom existe déjà (`ERROR_ALREADY_EXISTS`) on ferme notre
+handle et on renvoie « déjà lancé ». (3) `CloseHandle` dans `Drop`, une fois.
+
+**`shared.rs`.** `Publisher::create` et `Subscriber::open` possèdent le mapping (`SharedRegion`) et le lecteur/écrivain
+bruts : le pointeur ne survit jamais à la vue (le champ `_region` est déclaré après l'écrivain, et le `Drop` de
+l'écrivain ne déréférence rien). Deux blocs `unsafe` : `ShmWriter::init` (zone neuve de `total_bytes()` octets remplie
+de zéros, un seul écrivain car `create` refuse un nom existant) et `ShmReader::open` (zone lisible, en-tête validé).
+
+**Ce qui les casse.** Un second écrivain ; un `Publisher` dont la région est libérée avant l'écrivain (impossible tant
+que les champs restent dans cet ordre) ; appeler `restrict_dll_search` trop tard (après un chargement de DLL).
+
+**Comment c'est vérifié.** Tests : le deuxième détenteur du mutex reçoit `None` tant que le premier vit ; le sous-
+scripteur relit ce que le publieur écrit et un nom absent échoue ; Miri ne couvre pas ces tests (API Windows),
+mais la disposition et le seqlock qu'ils utilisent le sont.
+
+Compris : _en attente_

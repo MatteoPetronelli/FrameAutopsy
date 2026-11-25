@@ -361,6 +361,7 @@ version = "0.0.0"
 dependencies = [
  "fa-asm",
  "fa-capture",
+ "fa-collector",
  "fa-core",
  "fa-probe",
  "fa-sync",
@@ -382,6 +383,17 @@ name = "fa-capture"
 version = "0.0.0"
 dependencies = [
  "fa-core",
+ "fa-sync",
+ "fa-win",
+]
+
+[[package]]
+name = "fa-collector"
+version = "0.0.0"
+dependencies = [
+ "fa-capture",
+ "fa-core",
+ "fa-probe",
  "fa-sync",
  "fa-win",
 ]
