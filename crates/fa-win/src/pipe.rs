@@ -25,7 +25,7 @@ use windows_sys::Win32::System::Threading::{CreateEventW, WaitForSingleObject};
 use windows_sys::Win32::System::IO::{CancelIoEx, GetOverlappedResult, OVERLAPPED};
 
 /// Largest accepted message body (design D-6).
-pub const MAX_MESSAGE: usize = 64 * 1024;
+pub use fa_core::command::MAX_MESSAGE;
 
 #[derive(Debug)]
 pub enum PipeError {

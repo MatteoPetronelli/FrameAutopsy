@@ -32,12 +32,12 @@ explanation checkpoint (template: `docs/asm-unsafe-catalog.md` section 7), merge
 
 ## 4. Command schema and untrusted inputs (`fa-core`)
 
-- [ ] 4.1 Implement the whitelist command enum, MessagePack decoding with `deny_unknown_fields` and the collector-side id table; verify with tests for each command, an unknown variant, an extra field and a PID or path in a field.
-- [ ] 4.2 Add a property test (`property-based-testing`): arbitrary bytes never panic and never yield a command with an unissued id; verify it runs in the gate.
-- [ ] 4.3 Forged-id scenario: `ApplyProposal` with an unissued id is rejected, logged, nothing applied; verify with an integration test over a real pipe.
-- [ ] 4.4 Wire baseline reading through `fa_probe::store::read_baseline` and overrides through `Matrix::with_override`; verify with tests for an oversized file, a malformed file, an unknown field, and an override trying to enable an item.
-- [ ] 4.5 Mutation checks on the size caps, the 64 KiB limit and the "may only disable" rule; verify each mutant fails a test.
-- [ ] 4.6 Run the gate and verify it is green.
+- [x] 4.1 Implement the whitelist command enum, MessagePack decoding with `deny_unknown_fields` and the collector-side id table; verify with tests for each command, an unknown variant, an extra field and a PID or path in a field.
+- [x] 4.2 Add a property test (`property-based-testing`): arbitrary bytes never panic and never yield a command with an unissued id; verify it runs in the gate.
+- [x] 4.3 Forged-id scenario: `ApplyProposal` with an unissued id is rejected, logged, nothing applied; verify with an integration test over a real pipe.
+- [x] 4.4 Wire baseline reading through `fa_probe::store::read_baseline` and overrides through `Matrix::with_override`; verify with tests for an oversized file, a malformed file, an unknown field, and an override trying to enable an item.
+- [x] 4.5 Mutation checks on the size caps, the 64 KiB limit and the "may only disable" rule; verify each mutant fails a test.
+- [x] 4.6 Run the gate and verify it is green.
 
 ## 5. Collector and installer (`fa-collector`, `fa`)
 
