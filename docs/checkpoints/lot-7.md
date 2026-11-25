@@ -121,7 +121,7 @@ Compris : 2026-11-25
 
 ## WIN-04 (fin) : mesure de ses propres ressources (`crates/fa-win/src/selfstat.rs`)
 
-Statut : en attente de « compris WIN-04c ».
+Statut : compris.
 
 Quatre blocs `unsafe`, tous sur le pseudo-handle du processus courant (jamais `OpenProcess`) : `GetCurrentProcess`
 (aucun argument), `GetProcessTimes` (quatre `FILETIME` locaux valides en sortie : temps noyau + utilisateur), puis
@@ -131,4 +131,4 @@ structure, `PROCESS_MEMORY_COUNTERS`, comme la documentation le prévoit, et `cb
 (l'API écrirait ou refuserait selon la taille), un vrai handle d'un autre processus (interdit par le test source).
 Vérifié par un test : le temps CPU monte après du calcul et les octets privés montent après une allocation de 64 Mio.
 
-Compris : _en attente_
+Compris : 2026-11-25
