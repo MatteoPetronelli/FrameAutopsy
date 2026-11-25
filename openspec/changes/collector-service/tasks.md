@@ -27,7 +27,7 @@ explanation checkpoint (template: `docs/asm-unsafe-catalog.md` section 7), merge
 - [x] 3.2 Implement the header and slot layout (magic, version, size; frametime ring, probe values, status) on top of the seqlock; verify with a test that a reader rejects a wrong magic, version or size.
 - [x] 3.3 Implement `fa-win::pipe` (SDDL DACL, first-instance flag, remote clients rejected, length checked before reading the body); verify with a test that a 100 KiB message closes the connection without parsing and that a 64 KiB message is accepted.
 - [x] 3.4 Extend the OpenProcess source test to the new modules; verify `crates/fa-core/tests/no_open_process.rs` is green and that neither module needs `fa_win::process::open_target`.
-- [ ] 3.5 Explanation checkpoint (French) for each new unsafe block (SDDL conversion, mapping and view, pipe handles); verify the user answered "compris".
+- [x] 3.5 Explanation checkpoint (French) for each new unsafe block (SDDL conversion, mapping and view, pipe handles); verify the user answered "compris".
 - [x] 3.6 Run the gate and verify it is green.
 
 ## 4. Command schema and untrusted inputs (`fa-core`)

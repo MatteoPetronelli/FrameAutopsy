@@ -45,7 +45,7 @@ Compris : 2026-11-24
 
 ## WIN-04 : mémoire partagée et pipe avec DACL (`crates/fa-win/src/{sec,shm,pipe}.rs`, `crates/fa-sync/src/layout.rs`)
 
-Statut : en attente de « compris WIN-04 ».
+Statut : compris.
 
 **Ce que ça fait.** Le collecteur crée une zone de mémoire partagée nommée et un pipe nommé, tous deux protégés par un
 descripteur de sécurité (DACL) construit depuis une chaîne SDDL. L'interface ouvre la mémoire en lecture seule et parle
@@ -93,4 +93,4 @@ client muet, en-tête (magic, version, taille) vérifié par le lecteur, Miri su
 `FILE_FLAG_FIRST_PIPE_INSTANCE` ne change rien tant que `nMaxInstances = 1` interdit déjà une seconde instance ; le
 drapeau reste en défense en profondeur.
 
-Compris : _en attente_
+Compris : 2026-11-25
