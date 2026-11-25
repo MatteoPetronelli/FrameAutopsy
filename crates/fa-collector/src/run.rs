@@ -209,6 +209,7 @@ fn serve(
                     .line(&format!("client {pid}: reply failed ({e:?})"));
             }
         }
+        server.wait_client_done(Duration::from_secs(1));
         server.disconnect();
     }
 }

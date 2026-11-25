@@ -220,6 +220,13 @@ impl PipeServer {
         Ok(())
     }
 
+    /// After a reply: waits (bounded) until the client closes its end, so `disconnect` cannot discard a reply the
+    /// client has not read yet.
+    pub fn wait_client_done(&self, timeout: Duration) {
+        let mut b = [0u8; 1];
+        let _ = self.read_exact(&mut b, Instant::now() + timeout);
+    }
+
     /// Drops the current client; the server can `accept` the next one.
     pub fn disconnect(&self) {
         // SAFETY: `self.pipe` is a valid server pipe handle; no operation is pending (`run` never leaves one).
@@ -326,5 +333,28 @@ mod tests {
         ));
         assert!(server.client_pid().unwrap() == std::process::id());
         server.write_message(b"hi", T).unwrap();
+    }
+
+    #[test]
+    fn a_reply_written_just_before_the_disconnect_still_reaches_the_client() {
+        use std::io::Read;
+        let name = unique();
+        let server = PipeServer::create(&name, SDDL).unwrap();
+        let t = thread::spawn(move || {
+            assert!(server.accept(T).unwrap());
+            server.read_message(T).unwrap();
+            server.write_message(b"reply", T).unwrap();
+            server.wait_client_done(T);
+            server.disconnect();
+        });
+        let mut c = connect(&name).unwrap();
+        c.write_all(&[1, 0, 0, 0, 9]).unwrap();
+        let mut head = [0u8; 4];
+        c.read_exact(&mut head).unwrap();
+        let mut body = vec![0u8; u32::from_le_bytes(head) as usize];
+        c.read_exact(&mut body).unwrap();
+        assert_eq!(body, b"reply");
+        drop(c);
+        t.join().unwrap();
     }
 }
