@@ -15,6 +15,7 @@ pub mod power;
 pub mod procs;
 pub mod render;
 pub mod sec;
+pub mod selfstat;
 pub mod shm;
 pub mod thread;
 pub mod timer;

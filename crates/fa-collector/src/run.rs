@@ -4,6 +4,7 @@
 
 use crate::config::{pipe_sddl, read_sid, shm_sddl};
 use crate::log::Log;
+use crate::overhead::Overhead;
 use crate::status::*;
 use fa_capture::capture::Capture;
 use fa_capture::frames::FrameExtractor;
@@ -19,7 +20,7 @@ use fa_sync::shared::Publisher;
 use fa_sync::spsc::{ring, Consumer};
 use fa_win::etw::Session;
 use fa_win::pipe::{PipeError, PipeServer};
-use fa_win::{clock, console, procs, windows};
+use fa_win::{clock, console, procs, selfstat, windows};
 use std::hash::{BuildHasher, Hasher};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -259,6 +260,8 @@ pub fn run(data: &Path) -> io::Result<()> {
     let mut batch = Vec::new();
     let (mut last_check, mut last_pub) = (Instant::now() - Duration::from_secs(60), Instant::now());
     let mut dirty = false;
+    let mut overhead = Overhead::default();
+    let mut last_own = Instant::now() - Duration::from_secs(60);
 
     while !console::ctrl_c_requested() {
         if last_check.elapsed() >= Duration::from_secs(2) {
@@ -293,6 +296,12 @@ pub fn run(data: &Path) -> io::Result<()> {
             }
             counters.frames.store(total, Ordering::Relaxed);
         }
+        if last_own.elapsed() >= Duration::from_secs(1) {
+            last_own = Instant::now();
+            if let Ok(u) = selfstat::own_usage() {
+                overhead.sample(u.cpu_100ns, u.private_bytes);
+            }
+        }
         if last_pub.elapsed() >= Duration::from_millis(100) {
             last_pub = Instant::now();
             if dirty {
@@ -315,6 +324,9 @@ pub fn run(data: &Path) -> io::Result<()> {
             }
             w[CMD_OK] = counters.cmd_ok.load(Ordering::Relaxed);
             w[CMD_REJECTED] = counters.cmd_rejected.load(Ordering::Relaxed);
+            w[CPU_PERMILLE] = overhead.cpu_permille();
+            w[PRIVATE_KIB] = overhead.private_kib();
+            w[PRIVATE_PEAK_KIB] = overhead.peak_kib();
             w[BASELINE_OK] = u64::from(baseline_ok);
             publisher.writer.write_status(&w);
             let mut p = [0u64; PROBE_WORDS];

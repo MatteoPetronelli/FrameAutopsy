@@ -118,3 +118,17 @@ scripteur relit ce que le publieur écrit et un nom absent échoue ; Miri ne cou
 mais la disposition et le seqlock qu'ils utilisent le sont.
 
 Compris : 2026-11-25
+
+## WIN-04 (fin) : mesure de ses propres ressources (`crates/fa-win/src/selfstat.rs`)
+
+Statut : en attente de « compris WIN-04c ».
+
+Quatre blocs `unsafe`, tous sur le pseudo-handle du processus courant (jamais `OpenProcess`) : `GetCurrentProcess`
+(aucun argument), `GetProcessTimes` (quatre `FILETIME` locaux valides en sortie : temps noyau + utilisateur), puis
+`K32GetProcessMemoryInfo` avec une structure `PROCESS_MEMORY_COUNTERS_EX` : le pointeur est converti vers le début de la
+structure, `PROCESS_MEMORY_COUNTERS`, comme la documentation le prévoit, et `cb` porte la taille de la structure
+étendue (c'est ce qui donne `PrivateUsage`). Ce qui le casse : un `cb` plus petit que la structure réellement passée
+(l'API écrirait ou refuserait selon la taille), un vrai handle d'un autre processus (interdit par le test source).
+Vérifié par un test : le temps CPU monte après du calcul et les octets privés montent après une allocation de 64 Mio.
+
+Compris : _en attente_

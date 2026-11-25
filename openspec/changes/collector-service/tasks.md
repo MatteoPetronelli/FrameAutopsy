@@ -52,7 +52,7 @@ explanation checkpoint (template: `docs/asm-unsafe-catalog.md` section 7), merge
 - [ ] 6.1 Show the self-measured CPU and working set in the status block; verify with a test run that the values are plausible against Task Manager.
 - [ ] 6.2 The user plays 30 minutes with the collector running; Claude reads the published averages; verify under 1 % of one logical CPU and under 50 MB private working set, or record the measured values for recalibration.
 - [ ] 6.3 Log any recalibrated value in `docs/decisions.md` section 5 with the measurement; verify the entry exists.
-- [ ] 6.4 Run the gate and verify it is green.
+- [x] 6.4 Run the gate and verify it is green.
 
 ## 7. First anti-cheat test (user only)
 
