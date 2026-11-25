@@ -56,7 +56,7 @@ explanation checkpoint (template: `docs/asm-unsafe-catalog.md` section 7), merge
 
 ## 7. First anti-cheat test (user only)
 
-- [ ] 7.1 Prepare the test: build from a known commit, install, list the enabled items (baseline observers only), give the user the protocol of `docs/compliance.md` section 6; verify the commit and items are written down. Claude does not run, trigger or simulate the test.
+- [x] 7.1 Prepare the test: build from a known commit, install, list the enabled items (baseline observers only), give the user the protocol of `docs/compliance.md` section 6; verify the commit and items are written down. Claude does not run, trigger or simulate the test.
 - [ ] 7.2 User runs the collector in observe-only mode during at least 3 unranked matches per matrix game (user decision 2026-11-24: the full matrix, LoL, VALORANT, Fortnite, Overwatch 2, plus Minecraft Java in single player and on one multiplayer server the user plays) and reports; verify the user's report is in hand for each game.
 - [ ] 7.3 Claude records the user's result in the `docs/compliance.md` section 6 table and updates `compliance.toml` only on the user's word (clean result: link to the record; any warning, kick, error or notice: `forbidden` for that game); verify the record and the user's go. Riot is never described as having approved anything.
 - [ ] 7.4 Run the gate and verify it is green.
