@@ -97,7 +97,7 @@ Compris : 2026-11-25
 
 ## WIN-04 (suite) : durcissement du collecteur et extrémités sûres de la mémoire (`fa-win/src/harden.rs`, `fa-sync/src/shared.rs`)
 
-Statut : en attente de « compris WIN-04b ».
+Statut : compris.
 
 **`harden.rs`.** (1) `SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32)` : appel sans pointeur, il change la
 politique de recherche de DLL de **ce** processus, qui ne charge plus que depuis System32 (menace T02 : pas de DLL
@@ -117,4 +117,4 @@ que les champs restent dans cet ordre) ; appeler `restrict_dll_search` trop tard
 scripteur relit ce que le publieur écrit et un nom absent échoue ; Miri ne couvre pas ces tests (API Windows),
 mais la disposition et le seqlock qu'ils utilisent le sont.
 
-Compris : _en attente_
+Compris : 2026-11-25

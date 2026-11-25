@@ -34,9 +34,12 @@ function Invoke-Fa($a) {
     Get-Content $o, "$o.err" -ErrorAction SilentlyContinue | Out-Host
     $p.ExitCode
 }
+function Get-SidOf($ref) {
+    try { $ref.Translate([Security.Principal.SecurityIdentifier]).Value } catch { [string]$ref }
+}
 function Get-Rules($p) {
     (Get-Acl $p).Access | ForEach-Object {
-        [pscustomobject]@{ Sid = $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value; Rights = [long]$_.FileSystemRights
+        [pscustomobject]@{ Sid = (Get-SidOf $_.IdentityReference); Rights = [long]$_.FileSystemRights
             Allow = ($_.AccessControlType -eq 'Allow'); Inh = [int]$_.InheritanceFlags }
     }
 }
