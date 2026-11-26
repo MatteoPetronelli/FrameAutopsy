@@ -167,30 +167,30 @@ detect = ["FortniteClient-Win64-Shipping.exe"]
 label = "Easy Anti-Cheat and BattlEye"
 processes = ["EasyAntiCheat.exe", "EasyAntiCheat_EOS.exe", "BEService.exe"]
 [games.fortnite.items.O1]
-verdict = "unverified"
+verdict = "allowed"
 sources = ["https://legal.epicgames.com/epicgames/tos", "https://www.easy.ac/support/articles", "https://www.battleye.com/support/faq/"]
-date = "2026-11-21"
-note = "baseline observer, unconfirmed until the lot 7 anti-cheat test"
+date = "2026-11-26"
+note = "baseline observer, confirmed by the lot 7 anti-cheat test (3 matches, no notice): docs/anticheat-test-lot7.md, docs/compliance.md section 6"
 [games.fortnite.items.O2]
-verdict = "unverified"
+verdict = "allowed"
 sources = ["https://legal.epicgames.com/epicgames/tos", "https://www.easy.ac/support/articles", "https://www.battleye.com/support/faq/"]
-date = "2026-11-21"
-note = "baseline observer, unconfirmed until the lot 7 anti-cheat test"
+date = "2026-11-26"
+note = "baseline observer, confirmed by the lot 7 anti-cheat test (3 matches, no notice): docs/anticheat-test-lot7.md, docs/compliance.md section 6"
 [games.fortnite.items.O3]
 verdict = "unverified"
 sources = ["https://legal.epicgames.com/epicgames/tos", "https://www.easy.ac/support/articles", "https://www.battleye.com/support/faq/"]
 date = "2026-11-21"
 note = "unverified: no official text addresses ETW kernel stack walks (driver attribution)"
 [games.fortnite.items.O4]
-verdict = "unverified"
+verdict = "allowed"
 sources = ["https://legal.epicgames.com/epicgames/tos", "https://www.easy.ac/support/articles", "https://www.battleye.com/support/faq/"]
-date = "2026-11-21"
-note = "baseline observer, unconfirmed until the lot 7 anti-cheat test"
+date = "2026-11-26"
+note = "baseline observer, confirmed by the lot 7 anti-cheat test (3 matches, no notice): docs/anticheat-test-lot7.md, docs/compliance.md section 6"
 [games.fortnite.items.O5]
-verdict = "unverified"
+verdict = "allowed"
 sources = ["https://legal.epicgames.com/epicgames/tos", "https://www.easy.ac/support/articles", "https://www.battleye.com/support/faq/"]
-date = "2026-11-21"
-note = "baseline observer, unconfirmed until the lot 7 anti-cheat test"
+date = "2026-11-26"
+note = "baseline observer, confirmed by the lot 7 anti-cheat test (3 matches, no notice): docs/anticheat-test-lot7.md, docs/compliance.md section 6"
 [games.fortnite.items.O6]
 verdict = "forbidden"
 sources = ["https://legal.epicgames.com/epicgames/tos", "https://www.easy.ac/support/articles", "https://www.battleye.com/support/faq/"]
