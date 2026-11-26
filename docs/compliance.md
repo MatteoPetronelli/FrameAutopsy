@@ -124,6 +124,6 @@ Before an item moves from **U** to **A** (or a **B** item is confirmed) for a ga
 
 | Date | Game | Game version | FrameAutopsy commit | Items tested | Matches | Result | Notes |
 |---|---|---|---|---|---|---|---|
-| – | – | – | – | – | – | – | – |
+| 2026-11-26 13:48-14:32 | fortnite | ++Fortnite+Release-43.11-CL-60803671-Windows | `ab5bd3a` | O1 O2 O4 O5 | 3 | no anti-cheat warning, kick, error or notice (user report) | Collector own CPU 3.3 % (budget 1 %), 0.5 % hot drops; stutters in chests and busy fights, absent in a control session without the collector (inconclusive). Anti-cheat version not visible. Record: `docs/anticheat-test-lot7.md`. `compliance.toml` unchanged, waiting for the user's word. |
 
 **User check, 2026-11-21:** the user checked the Riot developer support site and Discord and reports that everything is good and confirmed for this personal project (no written text provided, so the matrix is unchanged; the DevRel message was not sent).
