@@ -22,3 +22,12 @@ Minecraft is not forbidden by any item; the user may start with it.
 4. Any notice: that game's items become `forbidden`, rollout stops until understood.
 
 Results go to the table in `docs/compliance.md` section 6 only after the user's report.
+
+## Observations
+
+### Fortnite, 2026-11-26 13:48-14:32 (collector from `ab5bd3a`)
+- Collector: 418.6 M events, 228 290 frames, hot drops 2 181 967 (0.5 %), cold 0; own CPU 3.3 % of one logical CPU (budget 1 %), private 13 MiB (peak 39 MiB). Record: `measurements/collector/fortnite-1126/status.txt`.
+- User observed higher game CPU use and stutters when opening chests and in busy fights. A follow-up session without the collector showed no stutter. Not conclusive: a transient Fortnite issue cleared by a restart is equally possible.
+- Watch item for every next game: note whether the same stutter appears, and read `fa.exe collector status` mid-session (own CPU, drops).
+- Anti-cheat notice: none reported so far; the user's explicit confirmation is still to be recorded in the `docs/compliance.md` section 6 table.
+- Defect found in the log (not related to the game): panic 60 s subtraction right after logon, fixed in the commit after `ab5bd3a`; the installed binary does not have the fix yet.
