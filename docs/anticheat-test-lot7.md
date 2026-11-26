@@ -31,3 +31,7 @@ Results go to the table in `docs/compliance.md` section 6 only after the user's 
 - Watch item for every next game: note whether the same stutter appears, and read `fa.exe collector status` mid-session (own CPU, drops).
 - Anti-cheat notice: none reported so far; the user's explicit confirmation is still to be recorded in the `docs/compliance.md` section 6 table.
 - Defect found in the log (not related to the game): panic 60 s subtraction right after logon, fixed in the commit after `ab5bd3a`; the installed binary does not have the fix yet.
+
+## Build under test from 2026-11-26 (replaces the one above for the next games)
+- Code commit: `d3336ab` (adds the fix for the panic when the task starts less than 60 s after boot).
+- Installed `fa-collector.exe`: SHA-256 prefix `DF39AC32DB3DCC10`, identical to `target/release/fa-collector.exe`. Items unchanged (O1 O2 O4 O5).
