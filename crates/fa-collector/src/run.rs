@@ -258,10 +258,16 @@ pub fn run(data: &Path) -> io::Result<()> {
     let mut frames_ring = [0u64; FRAME_WORDS];
     let mut total = 0u64;
     let mut batch = Vec::new();
-    let (mut last_check, mut last_pub) = (Instant::now() - Duration::from_secs(60), Instant::now());
+    // Instant is time since boot: right after logon "60 s ago" can underflow (a panic seen on 2026-11-26).
+    let long_ago = || {
+        Instant::now()
+            .checked_sub(Duration::from_secs(60))
+            .unwrap_or_else(Instant::now)
+    };
+    let (mut last_check, mut last_pub) = (long_ago(), Instant::now());
     let mut dirty = false;
     let mut overhead = Overhead::default();
-    let mut last_own = Instant::now() - Duration::from_secs(60);
+    let mut last_own = long_ago();
 
     while !console::ctrl_c_requested() {
         if last_check.elapsed() >= Duration::from_secs(2) {
