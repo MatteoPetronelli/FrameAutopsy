@@ -89,30 +89,30 @@ detect = ["VALORANT-Win64-Shipping.exe"]
 label = "Riot Vanguard"
 processes = ["vgc.exe", "vgtray.exe"]
 [games.valorant.items.O1]
-verdict = "unverified"
+verdict = "allowed"
 sources = ["https://www.riotgames.com/en/terms-of-service", "https://developer.riotgames.com/policies/general", "https://developer.riotgames.com/docs/valorant"]
-date = "2026-11-21"
-note = "baseline observer, unconfirmed until the lot 7 anti-cheat test; Riot developer policy asks products serving players to register (docs/compliance.md 2.1)"
+date = "2026-11-27"
+note = "baseline observer, no anti-cheat notice in the lot 7 test: docs/anticheat-test-lot7.md, docs/compliance.md section 6 (a personal-use test result, not an approval by the publisher)"
 [games.valorant.items.O2]
-verdict = "unverified"
+verdict = "allowed"
 sources = ["https://www.riotgames.com/en/terms-of-service", "https://developer.riotgames.com/policies/general", "https://developer.riotgames.com/docs/valorant"]
-date = "2026-11-21"
-note = "baseline observer, unconfirmed until the lot 7 anti-cheat test"
+date = "2026-11-27"
+note = "baseline observer, no anti-cheat notice in the lot 7 test: docs/anticheat-test-lot7.md, docs/compliance.md section 6 (a personal-use test result, not an approval by the publisher)"
 [games.valorant.items.O3]
 verdict = "unverified"
 sources = ["https://www.riotgames.com/en/terms-of-service", "https://developer.riotgames.com/policies/general", "https://developer.riotgames.com/docs/valorant"]
 date = "2026-11-21"
 note = "unverified: no official text addresses ETW kernel stack walks (driver attribution)"
 [games.valorant.items.O4]
-verdict = "unverified"
+verdict = "allowed"
 sources = ["https://www.riotgames.com/en/terms-of-service", "https://developer.riotgames.com/policies/general", "https://developer.riotgames.com/docs/valorant"]
-date = "2026-11-21"
-note = "baseline observer, unconfirmed until the lot 7 anti-cheat test"
+date = "2026-11-27"
+note = "baseline observer, no anti-cheat notice in the lot 7 test: docs/anticheat-test-lot7.md, docs/compliance.md section 6 (a personal-use test result, not an approval by the publisher)"
 [games.valorant.items.O5]
-verdict = "unverified"
+verdict = "allowed"
 sources = ["https://www.riotgames.com/en/terms-of-service", "https://developer.riotgames.com/policies/general", "https://developer.riotgames.com/docs/valorant"]
-date = "2026-11-21"
-note = "baseline observer, unconfirmed until the lot 7 anti-cheat test"
+date = "2026-11-27"
+note = "baseline observer, no anti-cheat notice in the lot 7 test: docs/anticheat-test-lot7.md, docs/compliance.md section 6 (a personal-use test result, not an approval by the publisher)"
 [games.valorant.items.O6]
 verdict = "forbidden"
 sources = ["https://www.riotgames.com/en/terms-of-service", "https://developer.riotgames.com/policies/general", "https://developer.riotgames.com/docs/valorant"]
@@ -325,30 +325,30 @@ detect = []
 window_images = ["java.exe", "javaw.exe"]
 window_class = "GLFW30"
 [games.minecraft-java.items.O1]
-verdict = "unverified"
+verdict = "allowed"
 sources = ["https://www.minecraft.net/en-us/eula", "https://www.minecraft.net/en-us/usage-guidelines"]
-date = "2026-11-21"
-note = "baseline observer, unconfirmed until the lot 7 anti-cheat test"
+date = "2026-11-27"
+note = "baseline observer, no anti-cheat notice in the lot 7 test: docs/anticheat-test-lot7.md, docs/compliance.md section 6 (a personal-use test result, not an approval by the publisher)"
 [games.minecraft-java.items.O2]
-verdict = "unverified"
+verdict = "allowed"
 sources = ["https://www.minecraft.net/en-us/eula", "https://www.minecraft.net/en-us/usage-guidelines"]
-date = "2026-11-21"
-note = "baseline observer, unconfirmed until the lot 7 anti-cheat test"
+date = "2026-11-27"
+note = "baseline observer, no anti-cheat notice in the lot 7 test: docs/anticheat-test-lot7.md, docs/compliance.md section 6 (a personal-use test result, not an approval by the publisher)"
 [games.minecraft-java.items.O3]
 verdict = "unverified"
 sources = ["https://www.minecraft.net/en-us/eula", "https://www.minecraft.net/en-us/usage-guidelines"]
 date = "2026-11-21"
 note = "unverified: no official text addresses ETW kernel stack walks (driver attribution)"
 [games.minecraft-java.items.O4]
-verdict = "unverified"
+verdict = "allowed"
 sources = ["https://www.minecraft.net/en-us/eula", "https://www.minecraft.net/en-us/usage-guidelines"]
-date = "2026-11-21"
-note = "baseline observer, unconfirmed until the lot 7 anti-cheat test"
+date = "2026-11-27"
+note = "baseline observer, no anti-cheat notice in the lot 7 test: docs/anticheat-test-lot7.md, docs/compliance.md section 6 (a personal-use test result, not an approval by the publisher)"
 [games.minecraft-java.items.O5]
-verdict = "unverified"
+verdict = "allowed"
 sources = ["https://www.minecraft.net/en-us/eula", "https://www.minecraft.net/en-us/usage-guidelines"]
-date = "2026-11-21"
-note = "baseline observer, unconfirmed until the lot 7 anti-cheat test"
+date = "2026-11-27"
+note = "baseline observer, no anti-cheat notice in the lot 7 test: docs/anticheat-test-lot7.md, docs/compliance.md section 6 (a personal-use test result, not an approval by the publisher)"
 [games.minecraft-java.items.O6]
 verdict = "forbidden"
 sources = ["https://www.minecraft.net/en-us/eula", "https://www.minecraft.net/en-us/usage-guidelines"]

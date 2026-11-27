@@ -35,3 +35,9 @@ Results go to the table in `docs/compliance.md` section 6 only after the user's 
 ## Build under test from 2026-11-26 (replaces the one above for the next games)
 - Code commit: `d3336ab` (adds the fix for the panic when the task starts less than 60 s after boot).
 - Installed `fa-collector.exe`: SHA-256 prefix `DF39AC32DB3DCC10`, identical to `target/release/fa-collector.exe`. Items unchanged (O1 O2 O4 O5).
+
+### Minecraft Java, 2026-11-26 (multiplayer session of about 4 h, build `d3336ab`)
+Cobbleverse 1.7.42-CF, Fabric 0.20.1, Minecraft 1.21.1. 406.6 M events, 1 081 880 frames, hot drops 6 771, own CPU 0.9 %, private peak 14 MiB. No anomaly, no notice. Record: `measurements/collector/minecraft-1126/status.txt`.
+
+### Valorant, 2026-11-27 10:47-12:14 (3 matches, build `d3336ab`)
+Version 13.10. 389.6 M events, 837 726 frames, hot drops 3 447 871 (0.9 %), own CPU 1.4 % (budget 1 %), private peak 39 MiB. No stutter, no Vanguard message. Record: `measurements/collector/valorant-1127/status.txt`.
