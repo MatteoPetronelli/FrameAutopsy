@@ -41,3 +41,6 @@ Cobbleverse 1.7.42-CF, Fabric 0.20.1, Minecraft 1.21.1. 406.6 M events, 1 081 88
 
 ### Valorant, 2026-11-27 10:47-12:14 (3 matches, build `d3336ab`)
 Version 13.10. 389.6 M events, 837 726 frames, hot drops 3 447 871 (0.9 %), own CPU 1.4 % (budget 1 %), private peak 39 MiB. No stutter, no Vanguard message. Record: `measurements/collector/valorant-1127/status.txt`.
+
+### League of Legends, 2026-11-27 about 12:30-13:40 (3 matches, build `d3336ab`)
+Version 26.23. 252.0 M events, 700 970 frames, hot drops 1 898 462 (0.75 %), own CPU 1.3 % (budget 1 %), private peak 36 MiB. No stutter, no anti-cheat message. Record: `measurements/collector/leagueoflegends-1127/status.txt`.
