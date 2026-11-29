@@ -1,4 +1,4 @@
-# Handoff: session starter (written 2026-11-24, after lot 6)
+# Handoff: session starter (written 2026-11-29, after lot 7)
 
 This file starts a **new Claude Code session** on FrameAutopsy. The original brief of the project (vision, compliance
 constraints, asm leads) is kept aside in `handoff-origin.md`: read it only for context or scope doubts. Read `CLAUDE.md`
@@ -6,40 +6,40 @@ first (it is loaded automatically), then this file.
 
 The user speaks French (talk to them in French). Code, commits, OpenSpec artifacts and technical docs are in English.
 
-## Your task: lot 7 `collector-service`
+## Your task: lot 8 `incident-store`
 
-The OpenSpec change exists: `openspec/changes/collector-service/` (lots 8 and 9, `incident-store` and `dashboard`, are
-written too). Follow the working agreement: present the change to the user in French, **wait for their validation**, then
-create the branch `lot-7-collector-service` and go group by group on "go groupe N" (skill `openspec-batch-executor`).
-Each group ends with the gate; each new `unsafe` block gets a French checkpoint in `docs/checkpoints/lot-7.md` (non-blocking for the next group,
-required before the merge: "compris <id>"). Group 1 starts with a measurement spike for the `(calibrate)` values. At the end:
-archive (`openspec archive <id> -y`, fill the `Purpose`), update `CLAUDE.md` and this file, ask the user's go before the
-merge into `main` and the push. Lot 7 also holds the first anti-cheat test, which only the user runs.
+The OpenSpec change exists: `openspec/changes/incident-store/` (lot 9 `dashboard` too). Follow the working agreement:
+present the change in French, **wait for the user's validation**, create the branch `lot-8-incident-store`, go group by
+group on "go groupe N" (skill `openspec-batch-executor`). Group 1 starts with a measurement spike. Each group ends with
+the gate; each new `unsafe` block gets a French checkpoint. At the end: archive, fill `Purpose`, update `CLAUDE.md`
+and this file, ask the user's go before the merge and push. Lot 8 decides which events the storage keeps: use it to
+revisit the collector CPU budget (see below).
 
-### What lot 6 `stutter-lab` delivered (archived `2026-11-24-stutter-lab`, spec `openspec/specs/stutter-lab/`)
+### What lot 7 `collector-service` delivered (archived `2026-11-29-collector-service`, spec `openspec/specs/collector-ipc/`)
 
-- The Lab: `crates/fa/src/lab/` (loop, journal, scenarios, guards, injectors) over `fa-win::render` (WIN-05, D3D11 flip
-  model window) and `fa-win::labsys` (WIN-12: own-process memory, working set, page-fault counter, free disk space, own
-  thread priority, `timeBeginPeriod`). Commands: `fa lab loop|run|verify|effect|check` (no admin for `run`; the capture
-  runs apart, elevated). `scripts/lab-verify.ps1 <run> [scenario] [-PresentMon]` (elevated) runs capture + Lab + verify,
-  outputs in `measurements/lab-runs/` (gitignored; `capture-parity/` and `demo/` beside it).
-- 9 injectors: `frame-stall` (exact cause, pre-Present burn, captured frame = stall + work already done, +0.19 to
-  +0.25 ms), `cpu-burn` (+FMA), `cache-thrash`, `tlb-thrash` (SMT sibling of the render CPU), `mem-bandwidth`,
-  `page-fault-storm`, `disk-burst` (unbuffered write-through, 10 GB free required, file deleted by a guard),
-  `timer-resolution` (own process: releases `timeBeginPeriod`, pacing sleeps on a plain timer), `priority-contention`
-  (time-critical worker on the render CPU, render thread pinned there for the injection). 13 scenarios in
-  `lab/scenarios/` (10 single cause, 3 two causes, test-checked), demo scenario in `lab/demo/`.
-- Measured effect on frame times at 144 FPS (details in `docs/decisions.md` section 5): visible stutter from
-  `frame-stall`, `mem-bandwidth` (median 20 ms), `timer-resolution` (p99 20 ms, subtle by eye), `priority-contention`
-  (freezes up to 2.6 s). `cpu-burn`, `cache-thrash`, `tlb-thrash`, `page-fault-storm` create their condition (own
-  signals: 16 M faults in 10 s) but do not move this render loop: the cause engine of lot 10 must judge on signals,
-  not on frame times alone (user decision).
-- Loop jitter: p99 0.3 to 0.5 ms (trivial loop), 1.6 ms frozen budget over 60 s, 1.56 to 2.45 ms with the per-frame work
-  (2 MiB pointer-chase ring + about 1 ms compute). The render thread is not pinned (pinning worsened jitter).
-- ASM-07 (`clflushopt`) dropped: a plain sweep beat `clflush` (numbers in the catalog); WIN-05 and WIN-12 kept (compris).
-- Known gaps: the capture still has no page-fault decoder (hard-fault flag only; the Lab's own counter is the ground
-  truth); Ctrl+C during `disk-burst` and the low-disk-space refusal were not exercised by hand; the user's Windows is
-  Italian-localised (PDH code uses English counter names, `Get-Counter` by name fails).
+- `fa-collector` (`#![forbid(unsafe_code)]`, GUI subsystem, headless): installed by `fa install` (elevated) in
+  `%ProgramFiles%\FrameAutopsy`, scheduled task "FrameAutopsy Collector" (logon trigger, highest privileges), state in
+  admin-only `%ProgramData%\FrameAutopsy`, log `logs\collector.log` (panics and errors logged). `fa uninstall [--purge-data]`.
+  Docs: `docs/install.md`. Commands: `fa collector status`, `scripts/collector-status.ps1 <run>` (writes
+  `measurements/collector/<run>/status.txt`), `scripts/install-verify.ps1`, `scripts/collector-overhead.ps1`.
+- Shared memory `Global\FrameAutopsy.Shm` (status, probes, frames slots; layout in `fa-sync::layout`), seqlock SYNC-02
+  (`fa-sync::seqlock`, Miri + 6 mutants), `fa-win::{sec,shm,pipe,harden,selfstat}` (WIN-04), pipe `FrameAutopsy.Cmd`
+  (whitelist `fa-core::command`, collector-issued ids only, 64 KiB cap, installing user's SID in the DACL recorded in
+  the `config` file). `fa-core::untrusted::read_file` guards user-writable inputs (baseline, overrides).
+- The collector observes unless a running matrix game forbids a baseline item; it does not refuse to run during a game.
+  Only `GetStatus` has an effect in lot 7.
+- Anti-cheat test (user-run, `docs/anticheat-test-lot7.md`, table in `docs/compliance.md` section 6): LoL, VALORANT,
+  Fortnite, Overwatch 2 (3 matches each), Minecraft Java (multiplayer session of hours), no anti-cheat message anywhere.
+  O1 O2 O4 O5 are `allowed` for the 5 games in `compliance.toml` (personal-use test results, never an approval by Riot).
+- **Open, user decision 2026-11-29**: own CPU 1 % target exceeded (Minecraft 0.9, Overwatch 2 1.2, LoL 1.3, Valorant 1.4,
+  Fortnite 3.3 % of one logical CPU), kept as a target; revisit after lot 8 once it is known which events matter.
+  Hot-path drops 0.02 to 0.9 %. Stutters seen on Fortnite and on the first Overwatch 2 match with the collector on; one
+  control without it (Fortnite, no stutter) is not conclusive; cause unknown (the user suspects their PC). Watch for it.
+- Known limits: the probes slot only carries a "baseline ok" flag; if the elevating admin account differs from the user
+  account the recorded SID is the admin's; the symlink test is skipped when symlink creation is not permitted.
+- Frictions: console-subsystem collector died when its window was closed (now GUI + panic log); `Instant::now() - 60 s`
+  panicked right after logon (fixed, `checked_sub`); `check.ps1 -Crate` takes one crate only; elevated scripts need
+  ASCII only; Italian-localised Windows (parse `whoami` by CSV, never by label).
 
 ### Lessons of lot 5 (still useful)
 
@@ -58,11 +58,11 @@ merge into `main` and the push. Lot 7 also holds the first anti-cheat test, whic
   PresentMon CSVs, Lab journals) is gitignored; `scripts/lab-verify.ps1` writes in `measurements/lab-runs/`. The old probe CSVs of lot 3 are
   in `docs/measurements/`.
 
-## Current state (lot 6 done on branch `lot-6-stutter-lab`, 2026-11-24)
+## Current state (lot 7 done on branch `lot-7-collector-service`, 2026-11-29)
 
-Lots 0 to 6 are done and archived under `openspec/changes/archive/`; the lot 6 branch is merged into `main` only after
-the user's go (see `git log` for the hash). `openspec/specs/` holds 10 specs (the 9 earlier plus `stutter-lab`).
-`openspec/changes/` holds `collector-service`, `incident-store`, `dashboard`. The gate is green and includes Miri.
+Lots 0 to 7 are done and archived under `openspec/changes/archive/`; the lot 6 branch is merged into `main` only after
+the user's go (see `git log` for the hash). `openspec/specs/` holds 11 specs (the 10 earlier plus `collector-ipc`).
+`openspec/changes/` holds `incident-store`, `dashboard`. The gate is green and includes Miri.
 
 Crates: `fa-core` (matrix, `TargetProcess`, clock math), `fa-asm` (CPUID, TSC, frequency chain, pointer chase, bandwidth,
 FMA load), `fa-win` (clock, topology, pinning, timers, PDH, memory, process list, windows, power, console, **`etw`**:
@@ -77,7 +77,7 @@ ASM-02 (frequency chain) asm kept. ASM-01 (TSC reads), ASM-03 (pointer chase), A
 tied with the Rust/intrinsics reference: the reference ships and the asm was deleted. **SYNC-01 (SPSC ring) beat `rtrb`**
 (throughput +23 % to +71 % over 3 runs, latency a tie): `fa-sync::spsc` ships. WIN-01 (ETW consumer) was not compared with
 `ferrisetw` (user decision: its TDH schemas make a synthetic comparison meaningless): hand-written consumer kept, recorded
-in `docs/asm-unsafe-catalog.md`. ASM-07 dropped (lot 6: plain sweep beat `clflush`); WIN-05 and WIN-12 kept. Pending: SYNC-02 (lot 7), SIMD-01 (lot 8).
+in `docs/asm-unsafe-catalog.md`. ASM-07 dropped (lot 6: plain sweep beat `clflush`); WIN-05 and WIN-12 kept. SYNC-02 and WIN-04 kept (lot 7, compris). Pending: SIMD-01 (lot 8).
 
 ### Facts measured on the target machine (i5-11400H, Windows 11 build 26300, AC power, performance mode)
 
@@ -113,8 +113,7 @@ in `docs/asm-unsafe-catalog.md`. ASM-07 dropped (lot 6: plain sweep beat `clflus
   ETW stack walks (O3) waits for lot 11. **Never write "approved by Riot"** anywhere.
 - Blizzard: the Code of Conduct and support article could not be read (login wall); the user confirmed nothing else exists
   beyond the Anti-cheating Agreement and the EULA.
-- The compliance matrix has `unverified` cells for the baseline observers until the lot 7 anti-cheat test, which only the
-  user runs. `fa capture` refuses to start during a matrix game unless `--allow-game`; never run it near a game yourself.
+- The baseline observers are `allowed` on all 5 games after the lot 7 anti-cheat test (run by the user). `fa capture` refuses to start during a matrix game unless `--allow-game`; never run it near a game yourself.
 
 ## Standing rules (full text in `CLAUDE.md`)
 

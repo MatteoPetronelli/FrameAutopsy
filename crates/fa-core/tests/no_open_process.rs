@@ -194,6 +194,16 @@ fn no_open_process_outside_open_target() {
     let mut files = Vec::new();
     rust_files(&root.join("crates"), &mut files);
     assert!(files.len() >= 4, "scanner found no sources: wrong root?");
+    // WIN-04 / SYNC-02 modules (lot 7) must be inside the scan, so a handle on a process can never hide there.
+    for m in [
+        "fa-win/src/shm.rs",
+        "fa-win/src/pipe.rs",
+        "fa-win/src/sec.rs",
+        "fa-sync/src/seqlock.rs",
+        "fa-sync/src/layout.rs",
+    ] {
+        assert!(files.iter().any(|f| f.ends_with(m)), "{m} is not scanned");
+    }
     let mut bad = Vec::new();
     for f in files {
         let rel = f

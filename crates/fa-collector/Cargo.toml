@@ -1,0 +1,12 @@
+[package]
+name = "fa-collector"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+fa-core = { version = "0.0.0", path = "../fa-core" }
+fa-win = { version = "0.0.0", path = "../fa-win" }
+fa-sync = { version = "0.0.0", path = "../fa-sync" }
+fa-capture = { version = "0.0.0", path = "../fa-capture" }
+fa-probe = { version = "0.0.0", path = "../fa-probe" }

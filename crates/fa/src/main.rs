@@ -4,6 +4,7 @@
 mod capture;
 mod capture_compare;
 mod check;
+mod install;
 mod lab;
 mod probe;
 mod windows_cmd;
@@ -27,6 +28,8 @@ const USAGE: &str = "usage: fa check   (machine health check, about 75 s, no adm
        fa lab verify JOURNAL FRAMES.csv   (does the capture see the injected frame stalls? exit 1 if not)
        fa lab effect JOURNAL FRAMES.csv   (frame times inside each injection against the rest)
        fa lab check FILE.toml   (parse a scenario and check it against the guards; runs nothing)
+       fa install / fa uninstall [--purge-data]   (collector task + files; ELEVATED terminal)
+       fa collector status   (reads the collector's shared memory and asks it over the pipe; no admin)
        fa windows [--all]   (visible windows of Java processes, or all: pid, class, title; read-only)";
 
 fn main() -> ExitCode {
@@ -77,9 +80,27 @@ fn main() -> ExitCode {
             Some(a) => capture::run(a),
             None => usage(),
         },
+        Some("install") if args.len() == 1 => run_io("fa install", install::install),
+        Some("uninstall") if args.len() == 1 => {
+            run_io("fa uninstall", || install::uninstall(false))
+        }
+        Some("uninstall") if args.len() == 2 && args[1] == "--purge-data" => {
+            run_io("fa uninstall", || install::uninstall(true))
+        }
+        Some("collector") if args.len() == 2 && args[1] == "status" => install::status_cmd(),
         Some("lab") => run_or_fail(|| lab::parse(&args[1..]).map(lab::run)),
         Some("windows") => run_or_fail(|| windows_cmd::parse(&args[1..]).map(windows_cmd::run)),
         _ => usage(),
+    }
+}
+
+fn run_io(name: &str, f: impl FnOnce() -> std::io::Result<()>) -> ExitCode {
+    match f() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("{name} : {e}");
+            ExitCode::FAILURE
+        }
     }
 }
 

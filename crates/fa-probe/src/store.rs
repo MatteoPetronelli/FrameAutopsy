@@ -71,18 +71,27 @@ pub enum BaselineError {
     Parse(String),
     #[error("baseline schema version {0} is not {SCHEMA_VERSION}")]
     Version(u32),
+    #[error("baseline is a link or reparse point")]
+    Link,
     #[error("baseline cannot be read: {0}")]
     Io(#[from] io::Error),
 }
 
-/// Reads and validates a baseline file.
+/// Reads and validates a baseline file (untrusted input: checked on the handle, links refused, no content in errors).
 pub fn read_baseline(path: &Path) -> Result<HealthReport, BaselineError> {
-    if fs::metadata(path)?.len() > BASELINE_MAX_BYTES {
-        return Err(BaselineError::TooLarge);
-    }
-    let text = fs::read_to_string(path)?;
-    let r: HealthReport =
-        serde_json::from_str(&text).map_err(|e| BaselineError::Parse(e.to_string()))?;
+    let bytes = fa_core::untrusted::read_file(path, BASELINE_MAX_BYTES).map_err(|e| match e {
+        fa_core::untrusted::UntrustedError::TooLarge(_) => BaselineError::TooLarge,
+        fa_core::untrusted::UntrustedError::ReparsePoint => BaselineError::Link,
+        fa_core::untrusted::UntrustedError::Io(k) => BaselineError::Io(io::Error::from(k)),
+    })?;
+    let r: HealthReport = serde_json::from_slice(&bytes).map_err(|e| {
+        BaselineError::Parse(format!(
+            "{:?} at line {} column {}",
+            e.classify(),
+            e.line(),
+            e.column()
+        ))
+    })?;
     if r.schema_version != SCHEMA_VERSION {
         return Err(BaselineError::Version(r.schema_version));
     }

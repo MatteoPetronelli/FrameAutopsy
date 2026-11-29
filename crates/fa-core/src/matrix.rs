@@ -1,7 +1,7 @@
 //! Compliance matrix: which observer or action may run for which game (`compliance.toml`, spec `compliance-matrix`).
 //! Fails safe: a missing or malformed entry is a load error, an invalid override is ignored as a whole.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 const EMBEDDED: &str = include_str!("../../../compliance.toml");
@@ -17,7 +17,7 @@ pub enum Verdict {
     Unverified,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
 pub enum GameId {
     #[serde(rename = "lol")]
     Lol,
@@ -137,8 +137,10 @@ pub enum MatrixError {
 pub enum OverrideError {
     #[error("override file is larger than {OVERRIDE_MAX_BYTES} bytes")]
     TooLarge,
-    #[error("override does not parse (unknown game or item, or wrong shape): {0}")]
-    Parse(String),
+    #[error("override does not parse (unknown game or item, or wrong shape) at byte {0:?}")]
+    Parse(Option<usize>),
+    #[error("override file is unusable: {0}")]
+    File(#[from] crate::untrusted::UntrustedError),
     #[error("override may only set `forbidden`; {0:?}/{1:?} tries {2:?}")]
     CannotEnable(GameId, Item, Verdict),
 }
@@ -242,6 +244,15 @@ impl Matrix {
         }
     }
 
+    /// Reads the override file from its user-writable path as untrusted input, then applies it. A missing file is the
+    /// caller's business (`File(Io(NotFound))`): the embedded matrix stays.
+    pub fn with_override_file(&self, path: &std::path::Path) -> Result<Matrix, OverrideError> {
+        let bytes = crate::untrusted::read_file(path, OVERRIDE_MAX_BYTES as u64)?;
+        let text = String::from_utf8(bytes)
+            .map_err(|e| OverrideError::Parse(Some(e.utf8_error().valid_up_to())))?;
+        self.with_override(&text)
+    }
+
     /// Applies a user override (`[game]` tables of `ITEM = "forbidden"`). Any other value, unknown game or item,
     /// oversize or malformed file is rejected as a whole; the caller keeps the embedded matrix (fail closed).
     pub fn with_override(&self, text: &str) -> Result<Matrix, OverrideError> {
@@ -249,7 +260,7 @@ impl Matrix {
             return Err(OverrideError::TooLarge);
         }
         let ov: BTreeMap<GameId, BTreeMap<Item, Verdict>> =
-            toml::from_str(text).map_err(|e| OverrideError::Parse(e.to_string()))?;
+            toml::from_str(text).map_err(|e| OverrideError::Parse(e.span().map(|s| s.start)))?;
         let mut out = self.clone();
         for (g, items) in ov {
             for (it, v) in items {
@@ -485,5 +496,59 @@ mod tests {
         assert!(m
             .running_games_by_window(&[w("League of Legends.exe", "GLFW30")])
             .is_empty());
+    }
+
+    #[test]
+    fn an_override_file_is_read_as_untrusted_input() {
+        let d = std::env::temp_dir().join(format!("fa-ovr-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let m = m();
+        let w = |name: &str, bytes: &[u8]| {
+            let p = d.join(name);
+            std::fs::write(&p, bytes).unwrap();
+            p
+        };
+        // a valid file disables, an oversized one, a malformed one and an enabling one are refused as a whole
+        let ok = w(
+            "ok.toml",
+            b"[lol]
+O1 = \"forbidden\"
+",
+        );
+        assert!(!m
+            .with_override_file(&ok)
+            .unwrap()
+            .enabled(GameId::Lol, Item::O1));
+        let big = w("big.toml", &vec![b'#'; OVERRIDE_MAX_BYTES + 1]);
+        assert!(matches!(
+            m.with_override_file(&big),
+            Err(OverrideError::File(_))
+        ));
+        let bad = w(
+            "bad.toml",
+            b"[lol]
+SECRET-CONTENT = 1
+",
+        );
+        let err = m.with_override_file(&bad).unwrap_err();
+        assert!(matches!(err, OverrideError::Parse(_)));
+        assert!(
+            !err.to_string().contains("SECRET"),
+            "errors never quote the file: {err}"
+        );
+        let enable = w(
+            "enable.toml",
+            b"[lol]
+O3 = \"allowed\"
+",
+        );
+        assert!(matches!(
+            m.with_override_file(&enable),
+            Err(OverrideError::CannotEnable(..))
+        ));
+        assert!(matches!(
+            m.with_override_file(&d.join("missing.toml")),
+            Err(OverrideError::File(_))
+        ));
     }
 }
