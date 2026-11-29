@@ -245,30 +245,30 @@ detect = ["Overwatch.exe"]
 label = "Blizzard anti-cheat (component not named in official texts)"
 processes = []
 [games.overwatch2.items.O1]
-verdict = "unverified"
+verdict = "allowed"
 sources = ["https://www.blizzard.com/en-us/legal/fba4d00f-c7e4-4883-b8b9-1b4500a402ea/blizzard-end-user-license-agreement", "https://www.blizzard.com/en-gb/legal/cd5930c0-2784-420c-a23d-1e0d6ff8599b/anti-cheating-agreement"]
-date = "2026-11-21"
-note = "baseline observer, unconfirmed until the lot 7 anti-cheat test"
+date = "2026-11-29"
+note = "baseline observer, no anti-cheat notice in the lot 7 test: docs/anticheat-test-lot7.md, docs/compliance.md section 6"
 [games.overwatch2.items.O2]
-verdict = "unverified"
+verdict = "allowed"
 sources = ["https://www.blizzard.com/en-us/legal/fba4d00f-c7e4-4883-b8b9-1b4500a402ea/blizzard-end-user-license-agreement", "https://www.blizzard.com/en-gb/legal/cd5930c0-2784-420c-a23d-1e0d6ff8599b/anti-cheating-agreement"]
-date = "2026-11-21"
-note = "baseline observer, unconfirmed until the lot 7 anti-cheat test"
+date = "2026-11-29"
+note = "baseline observer, no anti-cheat notice in the lot 7 test: docs/anticheat-test-lot7.md, docs/compliance.md section 6"
 [games.overwatch2.items.O3]
 verdict = "unverified"
 sources = ["https://www.blizzard.com/en-us/legal/fba4d00f-c7e4-4883-b8b9-1b4500a402ea/blizzard-end-user-license-agreement", "https://www.blizzard.com/en-gb/legal/cd5930c0-2784-420c-a23d-1e0d6ff8599b/anti-cheating-agreement"]
 date = "2026-11-21"
 note = "unverified: no official text addresses ETW kernel stack walks (driver attribution)"
 [games.overwatch2.items.O4]
-verdict = "unverified"
+verdict = "allowed"
 sources = ["https://www.blizzard.com/en-us/legal/fba4d00f-c7e4-4883-b8b9-1b4500a402ea/blizzard-end-user-license-agreement", "https://www.blizzard.com/en-gb/legal/cd5930c0-2784-420c-a23d-1e0d6ff8599b/anti-cheating-agreement"]
-date = "2026-11-21"
-note = "baseline observer, unconfirmed until the lot 7 anti-cheat test"
+date = "2026-11-29"
+note = "baseline observer, no anti-cheat notice in the lot 7 test: docs/anticheat-test-lot7.md, docs/compliance.md section 6"
 [games.overwatch2.items.O5]
-verdict = "unverified"
+verdict = "allowed"
 sources = ["https://www.blizzard.com/en-us/legal/fba4d00f-c7e4-4883-b8b9-1b4500a402ea/blizzard-end-user-license-agreement", "https://www.blizzard.com/en-gb/legal/cd5930c0-2784-420c-a23d-1e0d6ff8599b/anti-cheating-agreement"]
-date = "2026-11-21"
-note = "baseline observer, unconfirmed until the lot 7 anti-cheat test"
+date = "2026-11-29"
+note = "baseline observer, no anti-cheat notice in the lot 7 test: docs/anticheat-test-lot7.md, docs/compliance.md section 6"
 [games.overwatch2.items.O6]
 verdict = "forbidden"
 sources = ["https://www.blizzard.com/en-us/legal/fba4d00f-c7e4-4883-b8b9-1b4500a402ea/blizzard-end-user-license-agreement", "https://www.blizzard.com/en-gb/legal/cd5930c0-2784-420c-a23d-1e0d6ff8599b/anti-cheating-agreement"]

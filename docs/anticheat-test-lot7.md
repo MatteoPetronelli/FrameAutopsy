@@ -44,3 +44,7 @@ Version 13.10. 389.6 M events, 837 726 frames, hot drops 3 447 871 (0.9 %), own 
 
 ### League of Legends, 2026-11-27 about 12:30-13:40 (3 matches, build `d3336ab`)
 Version 26.23. 252.0 M events, 700 970 frames, hot drops 1 898 462 (0.75 %), own CPU 1.3 % (budget 1 %), private peak 36 MiB. No stutter, no anti-cheat message. Record: `measurements/collector/leagueoflegends-1127/status.txt`.
+
+### Overwatch 2, 2026-11-29 14:15-14:50 (3 matches, build `d3336ab`)
+Version 2.25.1. Counters cover 3 h of collector uptime, not only the game. No anti-cheat message. Stutter and slowdowns in the first match only, none after; cause not established. Record: `measurements/collector/overwatch2-1129/status.txt` (session name has a slash).
+Stutter summary: Fortnite (11/26) and Overwatch 2 first match; none on LoL, Valorant, Minecraft. Whether FrameAutopsy is involved is open: only one control (Fortnite, without collector, no stutter).
