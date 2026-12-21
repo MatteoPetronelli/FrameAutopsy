@@ -5,9 +5,9 @@ Each group below ends with it, green.
 
 ## 1. Catalog and dependencies
 
-- [ ] 1.1 Update SIMD-01 in `docs/asm-unsafe-catalog.md` (metric: compressed bytes, reference "delta + zstd", conditional); verify the line is present with "pending".
-- [ ] 1.2 Create `fa-storage` (`#![forbid(unsafe_code)]`) and add `rusqlite` (bundled), `rmp-serde`, `zstd`, `serde`; verify `cargo build --workspace` succeeds.
-- [ ] 1.3 Run the gate and verify it is green.
+- [x] 1.1 Update SIMD-01 in `docs/asm-unsafe-catalog.md` (metric: compressed bytes, reference "delta + zstd", conditional); verify the line is present with "pending".
+- [x] 1.2 Create `fa-storage` (`#![forbid(unsafe_code)]`) and add `rusqlite` (bundled), `rmp-serde`, `zstd`, `serde`; verify `cargo build --workspace` succeeds.
+- [x] 1.3 Run the gate and verify it is green.
 
 ## 2. Codec measurement (before any codec)
 
