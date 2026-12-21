@@ -35,9 +35,9 @@ Each group below ends with it, green.
 
 ## 5. In-game probe sampling
 
-- [ ] 5.0 Build the thread to process map from ETW thread start/rundown events (verify first that the session delivers them); verify with decoder and map tests, including thread id reuse.
-- [ ] 5.1 Implement the CPU choice (no game hot thread, SMT sibling not busy) as a pure function; verify with unit tests on SMT, non-SMT and hybrid fixtures and mutation checks on the sibling rule.
-- [ ] 5.2 Implement the schedule capping the duty cycle (at most 0.01 % per CPU, about 2 frequency samples per second); verify with a test of the budget arithmetic.
+- [x] 5.0 Build the thread to process map from ETW thread start/rundown events (verify first that the session delivers them); verify with decoder and map tests, including thread id reuse.
+- [x] 5.1 Implement the CPU choice (no game hot thread, SMT sibling not busy) as a pure function; verify with unit tests on SMT, non-SMT and hybrid fixtures and mutation checks on the sibling rule.
+- [x] 5.2 Implement the schedule capping the duty cycle (at most 0.01 % per CPU, about 2 frequency samples per second); verify with a test of the budget arithmetic.
 - [ ] 5.3 Measure the real duty cycle in a Lab run (admin terminal, user runs it); verify at most 0.01 % per CPU and log the value in `docs/decisions.md` section 5.
 - [ ] 5.4 Gate sampling behind an opt-in in the admin-only collector config, off by default; verify with a test that no sample is taken without it, or when O4 is `forbidden`.
 - [ ] 5.5 Run the gate and verify it is green.

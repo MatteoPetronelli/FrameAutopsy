@@ -60,6 +60,19 @@ fn ansi_name(d: &[u8], o: usize) -> Option<Name> {
 }
 
 pub fn decode(v: &EventView<'_>) -> Decoded {
+    // Thread start (1), end (2) and start rundown (3): ProcessId then TThreadId open the payload in every version of
+    // the class, so any version is read.
+    if v.provider == guids::THREAD && (1..=3).contains(&v.opcode) {
+        return match (u32_at(v.data, 0), u32_at(v.data, 4)) {
+            (Some(pid), Some(tid)) => Decoded::Cold(ColdRecord::Thread {
+                ts: v.timestamp,
+                pid,
+                tid,
+                alive: v.opcode != 2,
+            }),
+            _ => Decoded::Malformed,
+        };
+    }
     let (known, version) = match (v.provider, v.id, v.opcode) {
         (guids::DXGI, 0x2a | 0x37, _) => (true, 0),
         (guids::DXGKRNL, 0xb8, _) => (true, 1),

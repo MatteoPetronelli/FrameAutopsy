@@ -161,6 +161,13 @@ pub enum ColdRecord {
         kind: ProcessKind,
         name: Name,
     },
+    /// Classic thread start or rundown (`alive`) or end.
+    Thread {
+        ts: u64,
+        pid: u32,
+        tid: u32,
+        alive: bool,
+    },
     /// Kernel or user image from the classic image class (`name` is the file name without its directory).
     Image {
         ts: u64,
