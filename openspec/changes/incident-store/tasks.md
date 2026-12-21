@@ -14,8 +14,8 @@ Each group below ends with it, green.
 - [x] 2.1 Extract real snapshots from lot 5 captures (admin terminal, user runs the capture) as test data under the size limit; verify at least 5 snapshots of 12 s exist.
 - [x] 2.2 Measure compressed bytes and time for zstd alone, delta + zstd, delta-of-delta + zigzag + scalar varint + zstd; verify the table is pasted in SIMD-01 with date and commit.
 - [x] 2.3 Decide: a stage ships only with at least 5 % fewer bytes than delta + zstd; verify the verdict is written in the catalog and group 7 is marked skipped if not.
-- [ ] 2.4 Measure the collector CPU cost per event class (admin terminal, user runs it); verify `docs/decisions.md` section 5 records which events the storage keeps and what dropping the others saves against the 1 % target.
-- [ ] 2.5 Run the gate and verify it is green.
+- [x] 2.4 Measure the collector CPU cost per event class (admin terminal, user runs it); verify `docs/decisions.md` section 5 records which events the storage keeps and what dropping the others saves against the 1 % target.
+- [x] 2.5 Run the gate and verify it is green.
 
 ## 3. Window, trigger, snapshot (`fa-core`)
 

@@ -139,7 +139,7 @@ The user answers "compris" (or asks questions) before the block is merged.
 ## SIMD-01 measurement (lot 8, 2026-12-21, base commit `3b50cbc`)
 
 11 windows of 12 s of real frame timestamps (Opera and Lab captures of lots 5 and 6, 923 to 1729 frames), zstd level 3,
-`cargo run --release -p fa-storage --example codec_spike`. Timestamp stream only, not yet the whole stored record.
+`cargo run --release -p fa-storage --example codec_spike` (spike removed after the verdict, see commit `b680cc3`). Timestamp stream only, not yet the whole stored record.
 
 | Encoding | Bytes | vs delta + zstd | us per window |
 |---|---|---|---|
