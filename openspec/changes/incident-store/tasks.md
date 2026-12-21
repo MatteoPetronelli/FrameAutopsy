@@ -19,11 +19,11 @@ Each group below ends with it, green.
 
 ## 3. Window, trigger, snapshot (`fa-core`)
 
-- [ ] 3.1 Implement the const-generic window ring (frames, aggregated series, probe samples); verify with tests for wrap-around and the 10 s span.
-- [ ] 3.2 Implement the trigger (2 x median and median + 4 ms, 1 s coalescing); verify with fixture tests at 144 FPS and 30 FPS and mutation checks on each term (`mutation-verified-testing`).
-- [ ] 3.3 Implement the snapshot pool (copy pre-trigger 10 s, append 2 s, drop and count when exhausted); verify a test shows -10 s to +2 s content and a test for pool exhaustion.
-- [ ] 3.4 Prove the hot path allocates nothing with `fa_sync::counting::assert_no_alloc` (feature `test-support`) around push, trigger and slot copy; verify the test passes.
-- [ ] 3.5 Run the gate and verify it is green.
+- [x] 3.1 Implement the const-generic window ring (frames, aggregated series, probe samples); verify with tests for wrap-around and the 10 s span.
+- [x] 3.2 Implement the trigger (2 x median and median + 4 ms, 1 s coalescing); verify with fixture tests at 144 FPS and 30 FPS and mutation checks on each term (`mutation-verified-testing`).
+- [x] 3.3 Implement the snapshot pool (copy pre-trigger 10 s, append 2 s, drop and count when exhausted); verify a test shows -10 s to +2 s content and a test for pool exhaustion.
+- [x] 3.4 Prove the hot path allocates nothing with `fa_sync::counting::assert_no_alloc` (feature `test-support`) around push, trigger and slot copy; verify the test passes.
+- [x] 3.5 Run the gate and verify it is green.
 
 ## 4. Storage (`fa-storage`)
 

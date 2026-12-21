@@ -4,6 +4,7 @@
 pub mod command;
 pub mod matrix;
 pub mod untrusted;
+pub mod window;
 
 pub mod target;
 

@@ -404,6 +404,7 @@ dependencies = [
 name = "fa-core"
 version = "0.0.0"
 dependencies = [
+ "fa-sync",
  "proptest",
  "rmp-serde",
  "serde",
