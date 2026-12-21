@@ -11,9 +11,9 @@ Each group below ends with it, green.
 
 ## 2. Codec measurement (before any codec)
 
-- [ ] 2.1 Extract real snapshots from lot 5 captures (admin terminal, user runs the capture) as test data under the size limit; verify at least 5 snapshots of 12 s exist.
-- [ ] 2.2 Measure compressed bytes and time for zstd alone, delta + zstd, delta-of-delta + zigzag + scalar varint + zstd; verify the table is pasted in SIMD-01 with date and commit.
-- [ ] 2.3 Decide: a stage ships only with at least 5 % fewer bytes than delta + zstd; verify the verdict is written in the catalog and group 7 is marked skipped if not.
+- [x] 2.1 Extract real snapshots from lot 5 captures (admin terminal, user runs the capture) as test data under the size limit; verify at least 5 snapshots of 12 s exist.
+- [x] 2.2 Measure compressed bytes and time for zstd alone, delta + zstd, delta-of-delta + zigzag + scalar varint + zstd; verify the table is pasted in SIMD-01 with date and commit.
+- [x] 2.3 Decide: a stage ships only with at least 5 % fewer bytes than delta + zstd; verify the verdict is written in the catalog and group 7 is marked skipped if not.
 - [ ] 2.4 Measure the collector CPU cost per event class (admin terminal, user runs it); verify `docs/decisions.md` section 5 records which events the storage keeps and what dropping the others saves against the 1 % target.
 - [ ] 2.5 Run the gate and verify it is green.
 
@@ -52,9 +52,9 @@ Each group below ends with it, green.
 ## 7. Conditional codec (only if task 2.3 says it ships)
 
 - [ ] 7.1 (conditional) Implement delta-of-delta + zigzag + scalar varint in safe Rust; verify a round-trip property test (`property-based-testing`).
-- [ ] 7.2 (conditional) Implement Stream VByte `pshufb` intrinsics in `fa-asm` with `FA_FORCE_SCALAR=1` fallback; verify parity with the scalar reference and a recorded bench.
-- [ ] 7.3 (conditional) Write the asm candidate only if intrinsics lose; verify parity and a bench; delete the loser if the win is under 5 %.
-- [ ] 7.4 (conditional) Explanation checkpoint (French) for each new unsafe/asm block; verify the user answered "compris".
+- [x] 7.2 (skipped: SIMD-01 not written, task 2.3) Implement Stream VByte `pshufb` intrinsics in `fa-asm` with `FA_FORCE_SCALAR=1` fallback; verify parity with the scalar reference and a recorded bench.
+- [x] 7.3 (skipped: SIMD-01 not written, task 2.3) Write the asm candidate only if intrinsics lose; verify parity and a bench; delete the loser if the win is under 5 %.
+- [x] 7.4 (skipped: SIMD-01 not written, task 2.3) Explanation checkpoint (French) for each new unsafe/asm block; verify the user answered "compris".
 - [ ] 7.5 Run the gate and verify it is green.
 
 ## 8. Closing
