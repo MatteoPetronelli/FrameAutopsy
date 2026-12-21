@@ -180,7 +180,7 @@ unsafe extern "system" fn callback(rec: *mut EVENT_RECORD) {
 const PROPS_BYTES: usize = size_of::<EVENT_TRACE_PROPERTIES>() + 1024;
 
 /// A zeroed, 8-aligned buffer holding a filled `EVENT_TRACE_PROPERTIES` followed by room for the names.
-fn props_buf(timebase: Timebase, flags: u32) -> Vec<u64> {
+fn props_buf(timebase: Timebase) -> Vec<u64> {
     let mut buf = vec![0u64; PROPS_BYTES / 8 + 1];
     // SAFETY: all-zero is a valid bit pattern for this plain C struct (integers, pointers, a GUID).
     let mut p: EVENT_TRACE_PROPERTIES = unsafe { zeroed() };
@@ -192,7 +192,7 @@ fn props_buf(timebase: Timebase, flags: u32) -> Vec<u64> {
     p.MinimumBuffers = 8;
     p.MaximumBuffers = 64;
     p.LogFileMode = EVENT_TRACE_REAL_TIME_MODE | EVENT_TRACE_SYSTEM_LOGGER_MODE;
-    p.EnableFlags = flags;
+    p.EnableFlags = KERNEL_FLAGS;
     p.LoggerNameOffset = size_of::<EVENT_TRACE_PROPERTIES>() as u32;
     let ptr = buf.as_mut_ptr().cast::<EVENT_TRACE_PROPERTIES>();
     // SAFETY: `buf` is zeroed, 8-byte aligned and PROPS_BYTES long, larger than the struct written.
@@ -201,7 +201,7 @@ fn props_buf(timebase: Timebase, flags: u32) -> Vec<u64> {
 }
 
 fn stop_by_name(name: &[u16], handle: CONTROLTRACE_HANDLE, timebase: Timebase) -> u32 {
-    let mut buf = props_buf(timebase, KERNEL_FLAGS);
+    let mut buf = props_buf(timebase);
     // SAFETY: `buf` holds a valid EVENT_TRACE_PROPERTIES and outlives the call; `name` is NUL-terminated UTF-16.
     unsafe {
         ControlTraceW(
@@ -267,21 +267,12 @@ unsafe impl Send for Session {}
 impl Session {
     /// Starts the session (stopping a stale one of the same name first). Needs an elevated process.
     pub fn start(handler: impl FnMut(&EventView<'_>) + Send + 'static) -> io::Result<Session> {
-        Self::start_without(0, handler)
-    }
-
-    /// Lot 8 spike (task 2.4): the same session with some kernel flags left out. Removed with the spike.
-    #[doc(hidden)]
-    pub fn start_without(
-        drop_flags: u32,
-        handler: impl FnMut(&EventView<'_>) + Send + 'static,
-    ) -> io::Result<Session> {
         let timebase = Timebase::from_invariant(fa_asm::tsc::invariant_tsc());
         let mut name = wide(SESSION_NAME);
         // A crashed run may have left a session behind; 4201 means there was none.
         let _ = stop_by_name(&name, CONTROLTRACE_HANDLE { Value: 0 }, timebase);
 
-        let mut buf = props_buf(timebase, KERNEL_FLAGS & !drop_flags);
+        let mut buf = props_buf(timebase);
         let mut control = CONTROLTRACE_HANDLE { Value: 0 };
         // SAFETY: `control` and `buf` are valid for the call; `name` is NUL-terminated UTF-16.
         let rc = unsafe {
@@ -371,7 +362,7 @@ impl Session {
 
     /// What ETW lost so far (a query of the running session).
     pub fn losses(&self) -> io::Result<Losses> {
-        let mut buf = props_buf(self.timebase, KERNEL_FLAGS);
+        let mut buf = props_buf(self.timebase);
         let ptr = buf.as_mut_ptr().cast::<EVENT_TRACE_PROPERTIES>();
         // SAFETY: `ptr` points into `buf`, a valid EVENT_TRACE_PROPERTIES that outlives the call; `name` is NUL-terminated.
         let rc = unsafe {
