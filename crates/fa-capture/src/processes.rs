@@ -40,6 +40,13 @@ impl ProcessTable {
         self.names.get(&pid).map(String::as_str)
     }
 
+    /// Every known `(pid, name)`, by pid.
+    pub fn list(&self) -> Vec<(u32, String)> {
+        let mut out: Vec<_> = self.names.iter().map(|(p, n)| (*p, n.clone())).collect();
+        out.sort_unstable();
+        out
+    }
+
     /// How many start or rundown events were refused because the name was truncated.
     pub fn refused_names(&self) -> u64 {
         self.refused

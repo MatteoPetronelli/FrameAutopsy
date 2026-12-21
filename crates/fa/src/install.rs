@@ -8,6 +8,7 @@
 use fa_collector::run::{data_dir, PIPE_NAME, SHM_NAME};
 use fa_collector::status;
 use fa_core::command::{decode_reply, encode, Command, MAX_MESSAGE};
+use fa_storage::Store;
 use fa_sync::layout::STATUS_WORDS;
 use fa_sync::shared::Subscriber;
 use fa_win::pipe;
@@ -253,6 +254,38 @@ fn now_ms() -> u64 {
 }
 
 /// `fa collector status`: reads the shared memory (read-only) and asks `GetStatus` over the pipe.
+/// `fa collector store`: what the collector recorded. Run elevated (the database may be open in WAL mode).
+pub fn store_cmd() -> io::Result<()> {
+    let store = Store::open_read_only(&data_dir().join("store.db")).map_err(io::Error::other)?;
+    for (game, s) in store.summaries().map_err(io::Error::other)? {
+        println!(
+            "session {game} : {} frames, {:.1} FPS moyens, 1 % low {:.1}, 0,1 % low {:.1}, P99 {:.1} ms, {} stutters",
+            s.frames, s.avg_fps, s.low1_fps, s.low01_fps, s.p99_ms, s.stutters
+        );
+    }
+    let entries = store.incidents().map_err(io::Error::other)?;
+    println!("{} incidents", entries.len());
+    for e in entries {
+        let i = store.load(e.id).map_err(io::Error::other)?;
+        let (dod, delta) =
+            fa_storage::timestamp_stage_bytes(&i.frames).map_err(io::Error::other)?;
+        let worst = i.frames.iter().map(|f| f.frametime).max().unwrap_or(0);
+        println!(
+            "#{} {} octets, {} frames, {} pics, pire frame {:.1} ms, {} tranches, {} sondes, {} processus ; \
+             timestamps : {dod} o (delta de delta), {delta} o (delta)",
+            e.id,
+            e.size,
+            i.frames.len(),
+            i.spikes,
+            worst as f64 * 1000.0 / i.tick_hz.max(1) as f64,
+            i.buckets.len(),
+            i.probes.len(),
+            i.context.processes.len(),
+        );
+    }
+    Ok(())
+}
+
 pub fn status_cmd() -> ExitCode {
     let sub = match Subscriber::open(SHM_NAME) {
         Ok(s) => s,

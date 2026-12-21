@@ -366,6 +366,7 @@ dependencies = [
  "fa-collector",
  "fa-core",
  "fa-probe",
+ "fa-storage",
  "fa-sync",
  "fa-win",
  "serde",
@@ -396,6 +397,7 @@ dependencies = [
  "fa-capture",
  "fa-core",
  "fa-probe",
+ "fa-storage",
  "fa-sync",
  "fa-win",
 ]

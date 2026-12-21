@@ -66,6 +66,12 @@ pub fn run_batch(cpu: u32, batch: Duration, tsc_hz: NonZeroU64) -> io::Result<Op
     Ok(sample_for(batch, tsc_hz))
 }
 
+/// One sample pinned on `cpu`, in kHz: the in-game form (lot 8).
+pub fn sample_once(cpu: u32, tsc_hz: NonZeroU64) -> io::Result<u32> {
+    let _pin = fa_win::thread::pin_current_thread(cpu)?;
+    Ok((effective_hz(freq::sample(SAMPLE_CYCLES), tsc_hz) / 1000.0) as u32)
+}
+
 /// Samples back to back for `batch` on the current thread.
 pub fn sample_for(batch: Duration, tsc_hz: NonZeroU64) -> Option<FreqBatch> {
     let end = Instant::now() + batch;

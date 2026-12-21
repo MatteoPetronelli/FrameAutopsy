@@ -146,6 +146,18 @@ pub fn decode(blob: &[u8]) -> Result<Incident> {
     })
 }
 
+/// Compressed bytes of an incident's frame timestamps with the delta-of-delta stage and with plain deltas
+/// (SIMD-01 recheck on real records).
+pub fn timestamp_stage_bytes(frames: &[FrameRec]) -> Result<(usize, usize)> {
+    let ts: Vec<u64> = frames.iter().map(|f| f.ts).collect();
+    let deltas: Vec<u64> = ts.windows(2).map(|w| w[1] - w[0]).collect();
+    let z = |b: &[u8]| zstd::encode_all(b, ZSTD_LEVEL).map(|v| v.len());
+    Ok((
+        z(&codec::encode_timestamps(&ts))?,
+        z(&rmp_serde::to_vec(&deltas)?)?,
+    ))
+}
+
 pub struct Store {
     db: Connection,
     path: PathBuf,
