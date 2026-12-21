@@ -150,3 +150,6 @@ The user answers "compris" (or asks questions) before the block is merged.
 Verdict: the delta-of-delta + scalar varint stage ships as safe Rust (over the 5 % bar; share of the whole record to be
 checked in task 4.1). **Stream VByte is not written**: the whole encode, zstd included, is about 30 us once per
 incident, so the varint is no bottleneck.
+
+Task 4.1, whole record (real timestamps, synthetic event series): 18 118 bytes; the stage saves 945 bytes, about
+5.0 %, right at the bar. To be rechecked on real incidents (task 6.3).

@@ -27,11 +27,11 @@ Each group below ends with it, green.
 
 ## 4. Storage (`fa-storage`)
 
-- [ ] 4.1 Implement schema, WAL, MessagePack + zstd blobs, insert and list; verify a round-trip test on a snapshot.
-- [ ] 4.2 Implement retention (30 days AND 2 GB, oldest first, incremental vacuum); verify with a cap test using synthetic incidents and one full 2 GB run, size measured db + WAL.
-- [ ] 4.3 Implement the session summary (avg FPS, 1 % low, 0.1 % low, P99, stutter count per 10 min); verify against fixtures with known values.
-- [ ] 4.4 Verify no raw continuous trace is written: a test lists the files in the store folder after a run.
-- [ ] 4.5 Run the gate and verify it is green.
+- [x] 4.1 Implement schema, WAL, MessagePack + zstd blobs, insert and list; verify a round-trip test on a snapshot.
+- [x] 4.2 Implement retention (30 days AND 2 GB, oldest first, incremental vacuum); verify with a cap test using synthetic incidents and one full 2 GB run, size measured db + WAL.
+- [x] 4.3 Implement the session summary (avg FPS, 1 % low, 0.1 % low, P99, stutter count per 10 min); verify against fixtures with known values.
+- [x] 4.4 Verify no raw continuous trace is written: a test lists the files in the store folder after a run.
+- [x] 4.5 Run the gate and verify it is green.
 
 ## 5. In-game probe sampling
 
@@ -51,11 +51,11 @@ Each group below ends with it, green.
 
 ## 7. Conditional codec (only if task 2.3 says it ships)
 
-- [ ] 7.1 (conditional) Implement delta-of-delta + zigzag + scalar varint in safe Rust; verify a round-trip property test (`property-based-testing`).
+- [x] 7.1 (conditional) Implement delta-of-delta + zigzag + scalar varint in safe Rust; verify a round-trip property test (`property-based-testing`).
 - [x] 7.2 (skipped: SIMD-01 not written, task 2.3) Implement Stream VByte `pshufb` intrinsics in `fa-asm` with `FA_FORCE_SCALAR=1` fallback; verify parity with the scalar reference and a recorded bench.
 - [x] 7.3 (skipped: SIMD-01 not written, task 2.3) Write the asm candidate only if intrinsics lose; verify parity and a bench; delete the loser if the win is under 5 %.
 - [x] 7.4 (skipped: SIMD-01 not written, task 2.3) Explanation checkpoint (French) for each new unsafe/asm block; verify the user answered "compris".
-- [ ] 7.5 Run the gate and verify it is green.
+- [x] 7.5 Run the gate and verify it is green.
 
 ## 8. Closing
 

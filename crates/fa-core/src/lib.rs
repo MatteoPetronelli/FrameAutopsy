@@ -3,6 +3,7 @@
 
 pub mod command;
 pub mod matrix;
+pub mod summary;
 pub mod untrusted;
 pub mod window;
 
