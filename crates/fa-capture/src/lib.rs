@@ -12,4 +12,5 @@ pub mod modules;
 pub mod processes;
 pub mod record;
 pub mod synthetic;
+pub mod threads;
 pub mod view;

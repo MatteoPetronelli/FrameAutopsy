@@ -27,10 +27,42 @@ pub fn parse(text: &str) -> Option<String> {
         .map(str::to_owned)
 }
 
-pub fn read_sid(data_dir: &Path) -> Result<String, String> {
+/// Optional lines of the config; a missing or unreadable value keeps the default.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Options {
+    /// `probes=on`: in-game probes. Off until the user's anti-cheat test covers them.
+    pub probes: bool,
+    /// `retention_days=N`.
+    pub retention_days: Option<u64>,
+    /// `store_cap_mb=N`.
+    pub store_cap_mb: Option<u64>,
+}
+
+pub fn options(text: &str) -> Options {
+    let value = |key| {
+        text.lines()
+            .find_map(|l| l.strip_prefix(key))
+            .map(str::trim)
+    };
+    let number = |key| value(key).and_then(|v| v.parse().ok()).filter(|&n| n > 0);
+    Options {
+        probes: value("probes=") == Some("on"),
+        retention_days: number("retention_days="),
+        store_cap_mb: number("store_cap_mb="),
+    }
+}
+
+fn text(data_dir: &Path) -> Result<String, String> {
     let bytes = read_file(&data_dir.join(CONFIG_FILE), 1024).map_err(|e| e.to_string())?;
-    let text = String::from_utf8(bytes).map_err(|_| "config is not UTF-8".to_string())?;
-    parse(&text).ok_or_else(|| "config has no valid sid= line".to_string())
+    String::from_utf8(bytes).map_err(|_| "config is not UTF-8".to_string())
+}
+
+pub fn read_sid(data_dir: &Path) -> Result<String, String> {
+    parse(&text(data_dir)?).ok_or_else(|| "config has no valid sid= line".to_string())
+}
+
+pub fn read_options(data_dir: &Path) -> Options {
+    text(data_dir).map_or_else(|_| Options::default(), |t| options(&t))
 }
 
 /// SYSTEM and Administrators full control, the installing user read-only (shared memory).
@@ -71,5 +103,21 @@ mod tests {
         );
         assert_eq!(parse("sid=S-1-5-21-1)(A;;GA;;;WD"), None);
         assert!(pipe_sddl("S-1-5-21-1-2").ends_with("(A;;GRGW;;;S-1-5-21-1-2)"));
+    }
+
+    #[test]
+    fn probes_are_off_unless_the_config_says_on() {
+        assert_eq!(options("sid=S-1-5-21-1-2\n"), Options::default());
+        for off in ["probes=off", "probes=1", "# probes=on", "probes=ON"] {
+            assert!(!options(off).probes, "{off}");
+        }
+        assert_eq!(
+            options("probes=on\nretention_days=7\nstore_cap_mb=0\n"),
+            Options {
+                probes: true,
+                retention_days: Some(7),
+                store_cap_mb: None
+            }
+        );
     }
 }

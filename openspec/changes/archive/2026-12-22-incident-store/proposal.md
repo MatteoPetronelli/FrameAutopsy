@@ -19,7 +19,9 @@ and store it with bounded disk usage.
   `incidents`, `probes`, `health_checks`, `experiments`; retention of 30 rolling days AND 2 GB, oldest first.
 - Session summary per 10 minutes: average FPS, 1 % low, 0.1 % low, P99 frametime, stutter count.
 - In-game probe sampling: reuse the lot 3 probes (`fa-probe`) on CPUs without game hot threads, never on a core whose
-  SMT sibling is busy, duty cycle at most 0.01 % per CPU.
+  SMT sibling is busy, duty cycle at most 0.01 % per CPU. Off by default until the user reruns the anti-cheat test.
+- `fa-collector` wiring: window, trigger, storage worker, incident counters in the status; thread to process map.
+- Collector CPU cost measured per event class to decide which events are kept.
 - Timestamp codec measured first (zstd alone vs delta + zstd on real snapshots). Stream VByte (SIMD-01) is written only
   if the measurement justifies it; the likely outcome is that it is never written.
 
@@ -36,7 +38,8 @@ None. `driverless-probes` is reused, not changed; its keep/remove decision for t
 ## Impact
 
 - **Compliance.** `compliance.toml` is not changed. In-game probes are matrix item O4 (baseline observer, own threads,
-  non-game CPUs, at most 0.01 % duty), already declared; it stays off for any game where it is `forbidden`. The "never
+  non-game CPUs, at most 0.01 % duty), already declared; it stays off for any game where it is `forbidden`, and off
+  everywhere by default: the lot 7 test ran no in-game probe. The "never
   touch the game" boundary is unchanged: hot threads of the game are inferred only from ETW context-switch events
   already captured by lot 5, never through a handle on the game process, and no game data is read. The process table in
   a snapshot holds names and PIDs from ETW/Toolhelp only. No raw continuous trace is written; nothing leaves the
@@ -44,7 +47,7 @@ None. `driverless-probes` is reused, not changed; its keep/remove decision for t
 - **Catalog modules** (`docs/asm-unsafe-catalog.md`): **SIMD-01** Stream VByte (intrinsics + asm-candidate), status
   `pending`, conditional on the task 2 measurement. No new `fa-win` or `fa-sync` line. Probes reused: ASM-02 (frequency),
   ASM-03 (latency) from `fa-probe`; no new probe.
-- **Code:** `fa-core` (window ring, trigger, snapshot, CPU choice), new `fa-storage`, `fa-probe` (sampling schedule),
+- **Code:** `fa-collector` (wiring, config opt-in, status), `fa-capture` (thread events and map), `fa-core` (window ring, trigger, snapshot, CPU choice), new `fa-storage`, `fa-probe` (sampling schedule),
   `fa-asm` (SIMD-01, only if it earns its place).
 - **Dependencies:** `rusqlite` (feature `bundled`, ships its own SQLite), `rmp-serde` (MessagePack), `zstd`, `serde`.
 - **Storage:** `%ProgramData%\FrameAutopsy\store.db` (admin write, users read), bounded to 30 days and 2 GB.

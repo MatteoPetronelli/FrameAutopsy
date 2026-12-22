@@ -2,8 +2,11 @@
 //! command pipe. No `unsafe` here: the C boundary lives in `fa-win` and `fa-sync`.
 #![forbid(unsafe_code)]
 
+pub mod analysis;
 pub mod config;
 pub mod log;
 pub mod overhead;
+pub mod probes;
 pub mod run;
 pub mod status;
+pub mod worker;

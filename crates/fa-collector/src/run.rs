@@ -2,10 +2,14 @@
 //! pipe. It never opens a process (no `OpenProcess`), and it does not refuse to run during a game (user decision
 //! 2026-11-24): the matrix decides, per running game, whether the baseline observers may run at all.
 
+use crate::analysis::{probes_allowed, Analysis};
+use crate::config::read_options;
 use crate::config::{pipe_sddl, read_sid, shm_sddl};
 use crate::log::Log;
 use crate::overhead::Overhead;
+use crate::probes::Probes;
 use crate::status::*;
+use crate::worker::{Job, Worker};
 use fa_capture::capture::Capture;
 use fa_capture::frames::FrameExtractor;
 use fa_capture::modules::ModuleMap;
@@ -13,8 +17,10 @@ use fa_capture::processes::ProcessTable;
 use fa_capture::record::{ColdRecord, HotRecord};
 use fa_core::clock::Timebase;
 use fa_core::command::{encode_reply, Command, IdTable, Reply};
+use fa_core::matrix::GameId;
 use fa_core::matrix::{Item, Matrix};
 use fa_probe::plan::running_games;
+use fa_storage::Retention;
 use fa_sync::layout::{FRAME_WORDS, PROBE_WORDS, STATUS_WORDS};
 use fa_sync::shared::Publisher;
 use fa_sync::spsc::{ring, Consumer};
@@ -25,6 +31,7 @@ use std::hash::{BuildHasher, Hasher};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::mpsc::TrySendError;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -63,6 +70,7 @@ struct Observer {
     modules: ModuleMap,
     stats: std::sync::Arc<fa_capture::capture::SharedStats>,
     tsc: bool,
+    hz: u64,
 }
 
 impl Observer {
@@ -87,25 +95,37 @@ impl Observer {
             modules: ModuleMap::new(true),
             stats,
             tsc,
+            hz: hz.get(),
         })
     }
 
-    /// Drains both rings; returns the new frames as `(pid << 32) | frametime_ns`.
-    fn drain(&mut self, out: &mut Vec<u64>, tick_ns: impl Fn(u64) -> u64) {
-        while let Some(r) = self.hot.pop() {
-            if let Some(f) = self.extractor.push(&r) {
-                out.push((u64::from(f.pid) << 32) | tick_ns(f.frametime).min(u64::from(u32::MAX)));
-            }
-        }
+    /// Drains both rings into the analysis; returns the new frames as `(pid << 32) | frametime_ns`.
+    fn drain(&mut self, analysis: &mut Analysis, out: &mut Vec<u64>, tick_ns: impl Fn(u64) -> u64) {
+        // Cold first: a context switch needs the thread that was just started.
         while let Some(r) = self.cold.pop() {
             self.processes.apply(&r);
             self.modules.apply(&r);
+            analysis.cold(&r);
+        }
+        while let Some(r) = self.hot.pop() {
+            analysis.hot(&r);
+            if let Some(f) = self.extractor.push(&r) {
+                analysis.frame(&f);
+                out.push((u64::from(f.pid) << 32) | tick_ns(f.frametime).min(u64::from(u32::MAX)));
+            }
         }
     }
 }
 
-/// Baseline observers may run only if no running game forbids one of them (the matrix, with the user's overrides).
-fn observation_allowed(matrix: &Matrix) -> io::Result<bool> {
+struct Running {
+    /// No running game forbids a baseline observer (the matrix, with the user's overrides).
+    allowed: bool,
+    ids: Vec<GameId>,
+    /// `(pid, name)` to follow: the matrix games, and `fa.exe` for the Lab.
+    games: Vec<(u32, String)>,
+}
+
+fn running(matrix: &Matrix) -> io::Result<Running> {
     let list = procs::process_list()?;
     let names: std::collections::HashMap<u32, String> = list.iter().cloned().collect();
     let images: Vec<String> = list.into_iter().map(|(_, n)| n).collect();
@@ -113,9 +133,35 @@ fn observation_allowed(matrix: &Matrix) -> io::Result<bool> {
         .into_iter()
         .filter_map(|w| names.get(&w.pid).map(|n| (n.clone(), w.class)))
         .collect();
-    Ok(running_games(matrix, &images, &wins)
+    let ids: Vec<GameId> = running_games(matrix, &images, &wins)
+        .into_iter()
+        .map(|(g, _)| g)
+        .collect();
+    let mut games = Vec::new();
+    let windows = windows::visible_windows();
+    for (pid, name) in &names {
+        let own_windows: Vec<(String, String)> = windows
+            .iter()
+            .filter(|w| w.pid == *pid)
+            .map(|w| (name.clone(), w.class.clone()))
+            .collect();
+        if let Some((g, _)) =
+            running_games(matrix, std::slice::from_ref(name), &own_windows).first()
+        {
+            games.push((*pid, matrix.game(*g).name.clone()));
+        } else if name.eq_ignore_ascii_case("fa.exe") {
+            games.push((*pid, "lab".into()));
+        }
+    }
+    games.sort_unstable();
+    let allowed = ids
         .iter()
-        .all(|(g, _)| Item::BASELINE.iter().all(|it| matrix.enabled(*g, *it))))
+        .all(|g| Item::BASELINE.iter().all(|it| matrix.enabled(*g, *it)));
+    Ok(Running {
+        allowed,
+        ids,
+        games,
+    })
 }
 
 fn local_app_data() -> Option<PathBuf> {
@@ -266,6 +312,23 @@ pub fn run(data: &Path) -> io::Result<()> {
     };
     let (mut last_check, mut last_pub) = (long_ago(), Instant::now());
     let mut dirty = false;
+    let options = read_options(data);
+    let mut retention = Retention::default();
+    if let Some(days) = options.retention_days {
+        retention.max_age_ms = days.saturating_mul(86_400_000);
+    }
+    if let Some(mb) = options.store_cap_mb {
+        retention.max_bytes = mb.saturating_mul(1 << 20);
+    }
+    let worker = Worker::start(data.join("store.db"), retention, log.clone());
+    let cpus: Vec<(u32, u32)> = fa_win::topology::read()
+        .map(|t| t.cpus.iter().map(|c| (c.index, c.core)).collect())
+        .unwrap_or_default();
+    let probes = options.probes.then(|| Probes::start(log.clone()));
+    let mut probing = false;
+    let mut analysis: Option<Analysis> = None;
+    let mut last_probe_plan = Instant::now();
+    let mut dropped_jobs = 0u64;
     let mut overhead = Overhead::default();
     let mut last_own = long_ago();
 
@@ -273,11 +336,13 @@ pub fn run(data: &Path) -> io::Result<()> {
         if last_check.elapsed() >= Duration::from_secs(2) {
             last_check = Instant::now();
             let matrix = load_matrix(&log);
-            let want = observation_allowed(&matrix).unwrap_or(false);
+            let games = running(&matrix).ok();
+            let want = games.as_ref().is_some_and(|g| g.allowed);
             if want && observer.is_none() {
                 match Observer::start() {
                     Ok(o) => {
                         log.lock().unwrap().line("observation started");
+                        analysis = Some(Analysis::new(o.hz, 0));
                         observer = Some(o);
                     }
                     Err(e) => log
@@ -287,14 +352,66 @@ pub fn run(data: &Path) -> io::Result<()> {
                 }
             } else if !want && observer.is_some() {
                 observer = None;
+                // Nothing observed next to a game that forbids it is kept.
+                analysis = None;
                 log.lock()
                     .unwrap()
                     .line("observation stopped: a running game forbids a baseline item");
             }
+            probing = games
+                .as_ref()
+                .is_some_and(|g| probes_allowed(options.probes, &matrix, &g.ids));
+            if let (Some(a), Some(g)) = (analysis.as_mut(), games) {
+                let now = unix_ms();
+                let mut summaries = a.set_games(&g.games, now);
+                summaries.extend(a.due_summaries(now));
+                for s in summaries {
+                    let _ = worker.jobs.try_send(Job::Summary(s));
+                }
+            }
         }
-        if let Some(o) = observer.as_mut() {
+        if let (Some(o), Some(a)) = (observer.as_mut(), analysis.as_mut()) {
+            while let Ok(slot) = worker.slots.try_recv() {
+                a.pool.recycle(slot);
+            }
             batch.clear();
-            o.drain(&mut batch, tick_ns);
+            o.drain(a, &mut batch, tick_ns);
+            if let Some(p) = &probes {
+                while let Ok((cpu, khz)) = p.samples.try_recv() {
+                    a.probe(cpu, khz);
+                }
+                if last_probe_plan.elapsed() >= Duration::from_secs(1) {
+                    last_probe_plan = Instant::now();
+                    let mask = a.probe_mask(&cpus);
+                    p.mask
+                        .store(if probing { mask } else { 0 }, Ordering::Relaxed);
+                }
+            }
+            let (hz, now_ts, now_ms) = (o.hz, a.last_ts, unix_ms());
+            let mut taken = Vec::new();
+            a.take_closed(|session_ms, s| taken.push((session_ms, s)));
+            for (session_ms, snapshot) in taken {
+                let age_ms = u128::from(now_ts.saturating_sub(snapshot.trigger_ts)) * 1000
+                    / u128::from(hz.max(1));
+                let job = Job::Incident {
+                    session_ms,
+                    ts_ms: now_ms.saturating_sub(age_ms as u64),
+                    tick_hz: hz,
+                    snapshot,
+                    processes: o.processes.list(),
+                };
+                if let Err(e) = worker.jobs.try_send(job) {
+                    dropped_jobs += 1;
+                    if let TrySendError::Full(Job::Incident { snapshot, .. })
+                    | TrySendError::Disconnected(Job::Incident { snapshot, .. }) = e
+                    {
+                        a.pool.recycle(snapshot);
+                    }
+                }
+                log.lock()
+                    .unwrap()
+                    .line(&format!("thread map: {} threads", a.threads.len()));
+            }
             for f in &batch {
                 frames_ring[1 + (total as usize) % (FRAME_WORDS - 1)] = *f;
                 total += 1;
@@ -328,6 +445,11 @@ pub fn run(data: &Path) -> io::Result<()> {
                 w[TSC] = u64::from(o.tsc);
                 w[OBSERVING] = 1;
             }
+            let dropped = dropped_jobs
+                + worker.stored.failed.load(Ordering::Relaxed)
+                + analysis.as_ref().map_or(0, |a| a.pool.dropped);
+            w[INCIDENTS] = worker.stored.incidents.load(Ordering::Relaxed) << 32
+                | dropped.min(u64::from(u32::MAX));
             w[CMD_OK] = counters.cmd_ok.load(Ordering::Relaxed);
             w[CMD_REJECTED] = counters.cmd_rejected.load(Ordering::Relaxed);
             w[CPU_PERMILLE] = overhead.cpu_permille();
@@ -339,9 +461,19 @@ pub fn run(data: &Path) -> io::Result<()> {
             p[0] = u64::from(baseline_ok);
             publisher.writer.write_probes(&p);
         }
+        // No probe while nothing is observed.
+        if observer.is_none() {
+            if let Some(p) = &probes {
+                p.mask.store(0, Ordering::Relaxed);
+            }
+        }
         std::thread::sleep(Duration::from_millis(20));
     }
     drop(observer);
+    if let Some(p) = probes {
+        p.stop();
+    }
+    worker.stop();
     stop.store(true, Ordering::Relaxed);
     let _ = pipe_thread.join();
     log.lock().unwrap().line("collector stopped");

@@ -30,6 +30,7 @@ const USAGE: &str = "usage: fa check   (machine health check, about 75 s, no adm
        fa lab check FILE.toml   (parse a scenario and check it against the guards; runs nothing)
        fa install / fa uninstall [--purge-data]   (collector task + files; ELEVATED terminal)
        fa collector status   (reads the collector's shared memory and asks it over the pipe; no admin)
+       fa collector store    (recorded sessions and incidents; ELEVATED terminal)
        fa windows [--all]   (visible windows of Java processes, or all: pid, class, title; read-only)";
 
 fn main() -> ExitCode {
@@ -88,6 +89,9 @@ fn main() -> ExitCode {
             run_io("fa uninstall", || install::uninstall(true))
         }
         Some("collector") if args.len() == 2 && args[1] == "status" => install::status_cmd(),
+        Some("collector") if args.len() == 2 && args[1] == "store" => {
+            run_io("fa collector store", install::store_cmd)
+        }
         Some("lab") => run_or_fail(|| lab::parse(&args[1..]).map(lab::run)),
         Some("windows") => run_or_fail(|| windows_cmd::parse(&args[1..]).map(windows_cmd::run)),
         _ => usage(),

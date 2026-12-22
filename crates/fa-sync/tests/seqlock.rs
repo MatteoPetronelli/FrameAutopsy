@@ -61,7 +61,8 @@ fn two_threads_never_produce_a_torn_snapshot() {
             let mut out = [0u64; WORDS];
             let mut last = 0;
             while last < 2 * n {
-                if let Ok(seq) = r.read(&mut out, 1_000_000) {
+                // Counter 0 means nothing was published yet: the zeroed region is not a snapshot.
+                if let Ok(seq @ 1..) = r.read(&mut out, 1_000_000) {
                     assert_eq!(out, payload(seq / 2), "torn snapshot at counter {seq}");
                     assert!(seq >= last, "the counter went backwards");
                     last = seq;

@@ -10,6 +10,7 @@ cargo build --release -p fa -p fa-collector
 |---|---|---|
 | Install / reinstall | `target\release\fa.exe install` | Stops the running collector, copies `fa-collector.exe` and `fa.exe` to `%ProgramFiles%\FrameAutopsy`, hardens `%ProgramData%\FrameAutopsy` (owner Administrators; SYSTEM and Administrators full; Users read and execute), writes your SID in its `config`, registers the task **FrameAutopsy Collector** (at your logon, highest privileges, action = the Program Files copy only) and starts it. |
 | Status (no admin) | `target\release\fa.exe collector status` | Reads the shared memory read-only and asks `GetStatus` over the pipe. |
+| Recorded incidents (admin) | `target\release\fa.exe collector store` | Lists the session summaries and incidents of `%ProgramData%\FrameAutopsy\store.db`. |
 | Uninstall | `target\release\fa.exe uninstall` | Ends and deletes the task, deletes `%ProgramFiles%\FrameAutopsy`. Data (logs, config) stays. |
 | Uninstall and wipe data | `target\release\fa.exe uninstall --purge-data` | Same, plus deletes `%ProgramData%\FrameAutopsy`. |
 
@@ -18,5 +19,10 @@ cargo build --release -p fa -p fa-collector
 - Logs: `%ProgramData%\FrameAutopsy\logs\collector.log` (rotated at 1 MiB, one `.1` backup).
 - The collector does not refuse to run during a game: the compliance matrix decides. If a running game forbids a
   baseline observer (O1, O2, O4, O5), observation stops until it exits.
+- Optional lines of `%ProgramData%\FrameAutopsy\config` (admin), read when the collector starts; `fa install` rewrites
+  the file and drops them: `probes=on` (in-game probes, off by default until the anti-cheat test covers them),
+  `retention_days=N` (30), `store_cap_mb=N` (2048).
+- Incidents and summaries: `scripts\store-verify.ps1 <run>` (elevated) installs, plays a Lab stall scenario with the
+  probes on, reads the store back, then turns the probes off again.
 - Checks by script: `powershell -File scripts\install-verify.ps1 <run>` (elevated) installs, checks the task, ACLs, the
   replaced-binary scenario, single instance and uninstall, and writes `measurements\collector\<run>\summary.txt`.

@@ -1,4 +1,9 @@
-## ADDED Requirements
+# incident-store Specification
+
+## Purpose
+Keep the recent past in memory, freeze it around each stutter, compress it and store it with bounded disk usage (30 days and 2 GB), with a per-session summary and in-game probe sampling that never perturbs the game. Frame timestamps are stored as plain deltas: a delta-of-delta stage saved 3 % of real records, under the 5 % bar.
+
+## Requirements
 
 ### Requirement: In-memory window
 `fa-core` SHALL keep the last 10 s of frames, events (aggregated per series) and probe samples per tracked game in a bounded, pre-sized ring (const generics). No raw continuous kernel trace SHALL be persisted. The hot path SHALL NOT allocate.
@@ -19,7 +24,7 @@ A frame SHALL trigger an incident when its frametime exceeds 2x the rolling medi
 - **THEN** no incident fires
 
 ### Requirement: Snapshot content
-An incident SHALL hold the window from -10 s to +2 s around the trigger: frames, event series, probe samples, a process table (names and PIDs, no handles) and system state (power source, probe clock, NVML when present). The pre-trigger 10 s SHALL be copied at trigger time into a pre-sized slot and the next 2 s appended, without hot-path allocation.
+An incident SHALL hold the window from -10 s to +2 s around the trigger: frames, event series, probe samples, a process table (names and PIDs, no handles) and system state (power source, probe clock). The pre-trigger 10 s SHALL be copied at trigger time into a pre-sized slot and the next 2 s appended, without hot-path allocation.
 
 #### Scenario: Snapshot span
 - **WHEN** a trigger fires at time T
@@ -64,3 +69,17 @@ During a game, the collector SHALL run probes only on logical CPUs hosting none 
 #### Scenario: Duty cycle
 - **WHEN** the frequency probe runs on an eligible CPU
 - **THEN** it takes at most about 2 samples per second (50 us each), staying within 0.01 % duty
+
+### Requirement: In-game probe opt-in
+In-game probes SHALL run only when an opt-in in the admin-only collector config enables them; it SHALL be off by default, and SHALL NOT override a `forbidden` O4.
+
+#### Scenario: Default install
+- **WHEN** a game runs and the opt-in was never set
+- **THEN** no in-game probe sample is taken
+
+### Requirement: Collector records incidents
+The collector SHALL store each incident and session summary through a worker, without allocating on the hot path, and SHALL publish the stored and dropped incident counts in its status.
+
+#### Scenario: Stall under the installed collector
+- **WHEN** the Lab injects a stall while the collector runs
+- **THEN** an incident appears in `store.db` and the status counts it

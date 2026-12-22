@@ -10,3 +10,7 @@ fa-win = { version = "0.0.0", path = "../fa-win" }
 fa-sync = { version = "0.0.0", path = "../fa-sync" }
 fa-capture = { version = "0.0.0", path = "../fa-capture" }
 fa-probe = { version = "0.0.0", path = "../fa-probe" }
+fa-storage = { version = "0.0.0", path = "../fa-storage" }
+
+[dev-dependencies]
+fa-sync = { path = "../fa-sync", features = ["test-support"] }

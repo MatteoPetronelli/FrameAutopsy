@@ -71,7 +71,19 @@ synthetic topologies) of the topology and per-CPU busy time of the game's thread
 free sibling 0.17 % error, `docs/decisions.md` section 5). Arithmetic: the frequency chain lasts about 50 us and 0.01 %
 of 1 s is 100 us, so at most about 2 samples per second per CPU (calibrate). Samples go in the window and in snapshots.
 Existing `fa-probe` probes are reused; lot 10 decides keep/remove of the frequency probe. If no CPU qualifies, no sample
-is taken. Probes stop when O4 is not allowed for the game.
+is taken. Probes stop when O4 is `forbidden` for the game. The thread to process map comes from ETW thread start/rundown
+events (delivery by the current session to be verified). Sampling also needs an opt-in in the admin-only collector
+config, **off by default**: the lot 7 anti-cheat test ran no in-game probe, so it does not cover them. A config flag
+rather than a matrix status, because baseline observers are on unless `forbidden`.
+
+**D-10 Collector integration.** The analysis thread of `fa-collector` feeds the window and trigger; closed slots go to one
+worker that encodes, stores, summarizes and applies retention. Status carries stored and dropped incident counts.
+
+**D-11 NVML deferred.** Snapshots hold power source and probe clock only; NVML moves to lot 10, since reading it may wake
+a sleeping GPU.
+
+**D-12 CPU budget.** The collector exceeds 1 % on 4 of 5 games. Task 2.4 measures the cost per event class before the
+kept events are fixed; the target stays a target.
 
 **D-9 Dependencies.** `rusqlite` (bundled), `rmp-serde`, `zstd`, `serde`; no unsafe in our code. `fa-core` and
 `fa-storage` keep `#![forbid(unsafe_code)]`.
