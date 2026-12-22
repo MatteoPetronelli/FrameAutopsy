@@ -329,6 +329,7 @@ pub fn run(data: &Path) -> io::Result<()> {
     let mut analysis: Option<Analysis> = None;
     let mut last_probe_plan = Instant::now();
     let mut dropped_jobs = 0u64;
+    let mut lost_logged = 0u64;
     let mut overhead = Overhead::default();
     let mut last_own = long_ago();
 
@@ -368,11 +369,23 @@ pub fn run(data: &Path) -> io::Result<()> {
                 for s in summaries {
                     let _ = worker.jobs.try_send(Job::Summary(s));
                 }
+                if a.lost_frames() < lost_logged {
+                    lost_logged = 0; // a new analysis counts from zero
+                }
+                if a.lost_frames() > lost_logged {
+                    lost_logged = a.lost_frames();
+                    log.lock().unwrap().line(&format!(
+                        "frametimes: {lost_logged} frames not recorded, the worker is late"
+                    ));
+                }
             }
         }
         if let (Some(o), Some(a)) = (observer.as_mut(), analysis.as_mut()) {
             while let Ok(slot) = worker.slots.try_recv() {
                 a.pool.recycle(slot);
+            }
+            while let Ok(b) = worker.blocks.try_recv() {
+                a.recycle_block(b);
             }
             batch.clear();
             o.drain(a, &mut batch, tick_ns);
@@ -388,14 +401,34 @@ pub fn run(data: &Path) -> io::Result<()> {
                 }
             }
             let (hz, now_ts, now_ms) = (o.hz, a.last_ts, unix_ms());
+            let age_ms = |ts: u64| {
+                (u128::from(now_ts.saturating_sub(ts)) * 1000 / u128::from(hz.max(1))) as u64
+            };
+            let series: Vec<_> = a.take_series().collect();
+            for s in series {
+                let job = Job::Series {
+                    ts_ms: now_ms.saturating_sub(age_ms(s.block.start_ts)),
+                    tick_hz: hz,
+                    series: s,
+                };
+                if let Err(
+                    TrySendError::Full(Job::Series { series, .. })
+                    | TrySendError::Disconnected(Job::Series { series, .. }),
+                ) = worker.jobs.try_send(job)
+                {
+                    log.lock().unwrap().line(&format!(
+                        "frametimes lost: {} frames, the worker is late",
+                        series.block.frames.len()
+                    ));
+                    a.recycle_block(series.block);
+                }
+            }
             let mut taken = Vec::new();
             a.take_closed(|session_ms, s| taken.push((session_ms, s)));
             for (session_ms, snapshot) in taken {
-                let age_ms = u128::from(now_ts.saturating_sub(snapshot.trigger_ts)) * 1000
-                    / u128::from(hz.max(1));
                 let job = Job::Incident {
                     session_ms,
-                    ts_ms: now_ms.saturating_sub(age_ms as u64),
+                    ts_ms: now_ms.saturating_sub(age_ms(snapshot.trigger_ts)),
                     tick_hz: hz,
                     snapshot,
                     processes: o.processes.list(),

@@ -75,9 +75,25 @@ fn records_of_a_stall_give_one_snapshot_and_a_summary() {
     assert_eq!((got[0].0, got[0].1), (1000, 1));
     assert!(got[0].2 > 1100 && got[0].3 > 1100, "{got:?}");
 
+    // The same frames are in the recorded frametimes, handed over when the period ends or the game stops.
+    assert_eq!(a.due_summaries(1000 + 10 * 60 * 1000 - 1).len(), 0);
+    assert_eq!(a.take_series().count(), 0);
+    let mid = a.due_summaries(1000 + 10 * 60 * 1000);
+    let blocks: Vec<_> = a.take_series().collect();
+    assert_eq!(blocks.len(), 1);
+    assert_eq!(blocks[0].session_ms, 1000);
+    assert_eq!(blocks[0].block.frames.len() as u64, mid[0].summary.frames);
+    a.recycle_block(blocks.into_iter().next().unwrap().block);
+    assert_eq!(mid[0].summary.stutters, 1);
+    let until = ts + HZ;
+    run(&mut a, &mut ts, until);
+
     let end = a.set_games(&[], 9000);
+    let last: usize = a.take_series().map(|s| s.block.frames.len()).sum();
+    assert_eq!(last as u64, end[0].summary.frames);
+    assert_eq!(a.lost_frames(), 0);
     assert_eq!(end.len(), 1);
-    assert_eq!((end[0].game.as_str(), end[0].summary.stutters), ("lab", 1));
+    assert_eq!((end[0].game.as_str(), end[0].summary.stutters), ("lab", 0));
     a.set_games(&[], 9001);
     assert!(!a.tracking());
 }

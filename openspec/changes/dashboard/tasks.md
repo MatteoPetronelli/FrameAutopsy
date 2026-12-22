@@ -13,13 +13,13 @@ or the user's eyes and are ticked only after the user has done them.
 
 ## 2. Store: frametimes and format version
 
-- [ ] 2.1 Add the pre-sized frametime buffer and its spare to the analysis; verify zero allocation with the counting allocator, and the block-full, 10-minute, game-stop and no-spare cases with tests.
-- [ ] 2.2 Add the `frames` table, its worker insert and its read function; verify a round trip and that block frames match the summary frames.
-- [ ] 2.3 Extend retention to `frames` (age, and cap by date across incidents and blocks); verify with tests checked by mutation.
-- [ ] 2.4 Add `user_version`; verify version 0 is upgraded without deleting a record, a newer version is refused, and one unreadable record does not fail a list.
-- [ ] 2.5 Apply the open rule of design D-2 in `Store::open_read_only`; verify the no-`-wal`, `-wal` without `-shm` and normal cases with tests.
-- [ ] 2.6 Return session id and date with each summary; verify `fa collector store` still works.
-- [ ] 2.7 Run the gate and verify it is green.
+- [x] 2.1 Add the pre-sized frametime buffer and its spare to the analysis; verify zero allocation with the counting allocator, and the block-full, 10-minute, game-stop and no-spare cases with tests.
+- [x] 2.2 Add the `frames` table, its worker insert and its read function; verify a round trip and that block frames match the summary frames.
+- [x] 2.3 Extend retention to `frames` (age, and cap by date across incidents and blocks); verify with tests checked by mutation.
+- [x] 2.4 Add `user_version`; verify version 0 is upgraded without deleting a record, a newer version is refused, and one unreadable record does not fail a list.
+- [x] 2.5 Apply the open rule of design D-2 in `Store::open_read_only`; verify the no-`-wal`, `-wal` without `-shm` and normal cases with tests.
+- [x] 2.6 Return session id and date with each summary; verify `fa collector store` still works.
+- [x] 2.7 Run the gate and verify it is green.
 
 ## 3. Crate and shared types
 

@@ -1,9 +1,10 @@
 //! The storage worker: encodes and stores incidents and summaries, applies retention, returns the snapshot slots.
 
-use crate::analysis::SessionSummary;
+use crate::analysis::{Series, SessionSummary};
 use crate::log::Log;
+use fa_core::series::Block;
 use fa_core::window::{Snapshot, POOL_SLOTS};
-use fa_storage::{encode, Context, Retention, Store};
+use fa_storage::{encode, encode_block, Context, Retention, Store};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{sync_channel, Receiver, RecvTimeoutError, SyncSender};
@@ -22,6 +23,11 @@ pub enum Job {
         processes: Vec<(u32, String)>,
     },
     Summary(SessionSummary),
+    Series {
+        series: Series,
+        ts_ms: u64,
+        tick_hz: u64,
+    },
 }
 
 #[derive(Default)]
@@ -34,21 +40,27 @@ pub struct Worker {
     pub jobs: SyncSender<Job>,
     /// Snapshot slots coming back to the pool.
     pub slots: Receiver<Box<Snapshot>>,
+    /// Frametime blocks coming back to the recorders.
+    pub blocks: Receiver<Box<Block>>,
     pub stored: Arc<Stored>,
     thread: JoinHandle<()>,
 }
 
 impl Worker {
     pub fn start(path: PathBuf, retention: Retention, log: Arc<Mutex<Log>>) -> Self {
-        // Room for every slot plus the summaries: the analysis thread never blocks on a healthy worker.
-        let (jobs, rx) = sync_channel::<Job>(POOL_SLOTS + 4);
+        // Room for every slot plus the summaries and blocks: the analysis thread never blocks on a healthy worker.
+        let (jobs, rx) = sync_channel::<Job>(POOL_SLOTS + 8);
         let (back, slots) = sync_channel(POOL_SLOTS);
+        let (back_block, blocks) = sync_channel(4);
         let stored = Arc::new(Stored::default());
         let counts = Arc::clone(&stored);
-        let thread = std::thread::spawn(move || run(&path, retention, &rx, &back, &counts, &log));
+        let thread = std::thread::spawn(move || {
+            run(&path, retention, &rx, &back, &back_block, &counts, &log)
+        });
         Self {
             jobs,
             slots,
+            blocks,
             stored,
             thread,
         }
@@ -72,6 +84,7 @@ fn run(
     retention: Retention,
     rx: &Receiver<Job>,
     back: &SyncSender<Box<Snapshot>>,
+    back_block: &SyncSender<Box<Block>>,
     counts: &Stored,
     log: &Mutex<Log>,
 ) {
@@ -79,7 +92,7 @@ fn run(
     let mut store = match Store::open(path, retention) {
         Ok(s) => Some(s),
         Err(e) => {
-            say(format!("store unavailable, incidents are dropped: {e}"));
+            say(format!("store unavailable, nothing is recorded: {e}"));
             None
         }
     };
@@ -136,6 +149,23 @@ fn run(
                 {
                     say(format!("summary lost: {e}"));
                 }
+                inserted = true;
+            }
+            Some(Job::Series {
+                series,
+                ts_ms,
+                tick_hz,
+            }) => {
+                if let Some(Err(e)) = store.as_mut().map(|st| {
+                    let blob = encode_block(tick_hz, &series.block)?;
+                    st.insert_frames(series.session_ms, ts_ms, &blob)
+                }) {
+                    say(format!(
+                        "frametimes lost: {} frames: {e}",
+                        series.block.frames.len()
+                    ));
+                }
+                let _ = back_block.try_send(series.block);
                 inserted = true;
             }
             None => {}

@@ -257,10 +257,17 @@ fn now_ms() -> u64 {
 /// `fa collector store`: what the collector recorded. Run elevated (the database may be open in WAL mode).
 pub fn store_cmd() -> io::Result<()> {
     let store = Store::open_read_only(&data_dir().join("store.db")).map_err(io::Error::other)?;
-    for (game, s) in store.summaries().map_err(io::Error::other)? {
+    for row in store.summaries().map_err(io::Error::other)? {
+        let Some(s) = row.summary else {
+            println!(
+                "session {} #{} : illisible (autre format)",
+                row.game, row.session
+            );
+            continue;
+        };
         println!(
-            "session {game} : {} frames, {:.1} FPS moyens, 1 % low {:.1}, 0,1 % low {:.1}, P99 {:.1} ms, {} stutters",
-            s.frames, s.avg_fps, s.low1_fps, s.low01_fps, s.p99_ms, s.stutters
+            "session {} #{} : {} frames, {:.1} FPS moyens, 1 % low {:.1}, 0,1 % low {:.1}, P99 {:.1} ms, {} stutters",
+            row.game, row.session, s.frames, s.avg_fps, s.low1_fps, s.low01_fps, s.p99_ms, s.stutters
         );
     }
     let entries = store.incidents().map_err(io::Error::other)?;
