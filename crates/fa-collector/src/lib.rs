@@ -8,5 +8,5 @@ pub mod log;
 pub mod overhead;
 pub mod probes;
 pub mod run;
-pub mod status;
+pub use fa_core::status;
 pub mod worker;

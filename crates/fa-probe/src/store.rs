@@ -3,14 +3,12 @@
 //! The baseline lives in a user-writable folder, so a reader (the collector, from lot 7 on) must not trust it: size cap,
 //! strict schema (`deny_unknown_fields` on every type), schema version check.
 
-use crate::health::{HealthReport, SCHEMA_VERSION};
+use crate::health::HealthReport;
 use crate::render::to_json;
+pub use fa_core::health::{read_baseline, BaselineError, BASELINE_MAX_BYTES};
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
-
-/// A real report is a few kilobytes; anything above this is refused unread.
-pub const BASELINE_MAX_BYTES: u64 = 256 * 1024;
 
 /// `YYYYMMDDTHHMMSSZ` for a Unix time in seconds (proleptic Gregorian calendar, days-from-civil algorithm).
 pub fn utc_stamp(secs: u64) -> String {
@@ -61,41 +59,6 @@ pub fn save(dir: &Path, r: &HealthReport) -> io::Result<Saved> {
         json_path,
         baseline_updated,
     })
-}
-
-#[derive(Debug, thiserror::Error)]
-pub enum BaselineError {
-    #[error("baseline is larger than {BASELINE_MAX_BYTES} bytes")]
-    TooLarge,
-    #[error("baseline does not parse: {0}")]
-    Parse(String),
-    #[error("baseline schema version {0} is not {SCHEMA_VERSION}")]
-    Version(u32),
-    #[error("baseline is a link or reparse point")]
-    Link,
-    #[error("baseline cannot be read: {0}")]
-    Io(#[from] io::Error),
-}
-
-/// Reads and validates a baseline file (untrusted input: checked on the handle, links refused, no content in errors).
-pub fn read_baseline(path: &Path) -> Result<HealthReport, BaselineError> {
-    let bytes = fa_core::untrusted::read_file(path, BASELINE_MAX_BYTES).map_err(|e| match e {
-        fa_core::untrusted::UntrustedError::TooLarge(_) => BaselineError::TooLarge,
-        fa_core::untrusted::UntrustedError::ReparsePoint => BaselineError::Link,
-        fa_core::untrusted::UntrustedError::Io(k) => BaselineError::Io(io::Error::from(k)),
-    })?;
-    let r: HealthReport = serde_json::from_slice(&bytes).map_err(|e| {
-        BaselineError::Parse(format!(
-            "{:?} at line {} column {}",
-            e.classify(),
-            e.line(),
-            e.column()
-        ))
-    })?;
-    if r.schema_version != SCHEMA_VERSION {
-        return Err(BaselineError::Version(r.schema_version));
-    }
-    Ok(r)
 }
 
 #[cfg(test)]

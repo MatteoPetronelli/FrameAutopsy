@@ -35,7 +35,6 @@ use std::sync::mpsc::TrySendError;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-pub const SHM_NAME: &str = r"Global\FrameAutopsy.Shm";
 pub const PIPE_NAME: &str = "FrameAutopsy.Cmd";
 pub const MUTEX_NAME: &str = r"Global\FrameAutopsy.Collector";
 const LOG_CAP: u64 = 1 << 20;

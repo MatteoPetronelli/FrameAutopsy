@@ -2,6 +2,8 @@
 //! read. Frame slot: word 0 = frames published so far, words 1..=513 = ring of `(pid << 32) | frametime_ns` (frametime
 //! saturated at `u32::MAX`).
 
+pub const SHM_NAME: &str = r"Global\FrameAutopsy.Shm";
+
 pub const HEARTBEAT_MS: usize = 0; // Unix time in ms of the last publication
 pub const PID: usize = 1;
 pub const UPTIME_S: usize = 2;

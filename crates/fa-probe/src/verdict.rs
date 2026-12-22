@@ -2,9 +2,10 @@
 //! Starting thresholds, all `(calibrate)`: they are frozen after the user has seen real AC and battery reports.
 //! A missing input never fires a verdict: it lowers the confidence and the text says the value is unknown.
 
+use crate::health::MemoryModule;
+use crate::health::WakeStats;
 use crate::health::{fr_num, Confidence, Verdict};
-use crate::sysinfo::{theoretical_gbs, MemoryModule};
-use crate::wake::WakeStats;
+use crate::sysinfo::theoretical_gbs;
 use std::collections::BTreeMap;
 
 /// Seconds at the start of the load that make the reference clock.

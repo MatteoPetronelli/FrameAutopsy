@@ -3,18 +3,10 @@
 //! `SetWaitableTimer` call itself (a few microseconds). Our own process only: timer resolution is per process since
 //! Windows 10 2004.
 
+use fa_core::health::WakeStats;
 use fa_win::{clock::Clock, thread::pin_current_thread, timer::HiResTimer};
 use std::io;
 use std::time::Duration;
-
-#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct WakeStats {
-    pub n: usize,
-    pub p50_us: f64,
-    pub p99_us: f64,
-    pub max_us: f64,
-}
 
 /// Nearest-rank percentile of a sorted slice (`p` in 0..=100).
 fn percentile(sorted: &[u64], p: usize) -> u64 {

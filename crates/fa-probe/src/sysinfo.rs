@@ -1,23 +1,11 @@
 //! Safe system queries for `fa check`: memory modules through WMI and the GPU through NVML. Both use safe crates, so no
 //! `unsafe` is written here. A failure never fires a verdict: the caller shows "inconnu" and lowers confidence.
 
-use serde::{Deserialize, Serialize};
+use fa_core::health::{GpuInfo, MemoryModule};
+use serde::Deserialize;
 use std::ffi::OsStr;
 use std::sync::mpsc;
 use std::time::Duration;
-
-/// One physical memory module (a DIMM or soldered chip) as WMI reports it.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MemoryModule {
-    pub capacity_bytes: u64,
-    /// `ConfiguredClockSpeed`: what the module runs at. WMI documents it as MHz but reports the data rate in MT/s on
-    /// DDR; the raw number is kept and used as MT/s (to confirm on the target machine).
-    pub configured_speed: Option<u32>,
-    /// `Speed`: the rated speed.
-    pub rated_speed: Option<u32>,
-    pub bank: String,
-}
 
 #[derive(Deserialize, Debug)]
 #[serde(rename = "Win32_PhysicalMemory", rename_all = "PascalCase")]
@@ -59,16 +47,6 @@ pub fn memory_modules(timeout: Duration) -> Result<Vec<MemoryModule>, String> {
 /// Theoretical bandwidth of `channels` 64-bit channels at `mt_per_s` mega-transfers per second, in GB/s (1e9 bytes).
 pub fn theoretical_gbs(mt_per_s: u32, channels: u32) -> f64 {
     mt_per_s as f64 * 8.0 * channels as f64 / 1000.0
-}
-
-/// What NVML says about the first GPU.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct GpuInfo {
-    pub name: String,
-    /// "P0".."P15" or "inconnu".
-    pub performance_state: String,
-    pub power_limit_watts: Option<f64>,
 }
 
 fn pstate_text(p: nvml_wrapper::enum_wrappers::device::PerformanceState) -> String {
