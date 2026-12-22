@@ -1,6 +1,6 @@
 use fa_core::summary::Accumulator;
 use fa_core::window::{Bucket, FrameRec, ProbeSample, Snapshot};
-use fa_storage::{codec, decode, encode, Context, Retention, Store};
+use fa_storage::{decode, encode, Context, Retention, Store};
 use std::path::PathBuf;
 
 /// A fresh folder per test; removed at the start so a failed run stays inspectable.
@@ -13,7 +13,7 @@ fn folder(name: &str) -> PathBuf {
 
 /// Frame timestamps of one real capture, with kernel series shaped like the target's (10 ms buckets).
 fn snapshot() -> Snapshot {
-    let text = include_str!("../../../lab/fixtures/snapshots/ours-lab1.ts");
+    let text = include_str!("frames.ts");
     let ts: Vec<u64> = text.lines().map(|l| l.parse().unwrap()).collect();
     let mut frames: Vec<FrameRec> = ts
         .windows(2)
@@ -78,19 +78,6 @@ fn a_snapshot_round_trips_through_the_store() {
         (got.frames, got.buckets, got.probes, got.context),
         (s.frames, s.buckets, s.probes, c)
     );
-}
-
-/// Task 4.1: what the delta-of-delta stage saves on the whole record, not only on the timestamp stream.
-#[test]
-fn record_size_report() {
-    let s = snapshot();
-    let ts: Vec<u64> = s.frames.iter().map(|f| f.ts).collect();
-    let deltas: Vec<u64> = ts.windows(2).map(|w| w[1] - w[0]).collect();
-    let z = |b: &[u8]| zstd::encode_all(b, 3).unwrap().len();
-    let whole = encode(2_688_000_000, &s, &context()).unwrap().len();
-    let dod = z(&codec::encode_timestamps(&ts));
-    let delta = z(&rmp_serde::to_vec(&deltas).unwrap());
-    println!("record {whole} bytes; timestamps alone: dod {dod}, delta {delta}");
 }
 
 #[test]

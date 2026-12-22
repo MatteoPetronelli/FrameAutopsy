@@ -267,12 +267,9 @@ pub fn store_cmd() -> io::Result<()> {
     println!("{} incidents", entries.len());
     for e in entries {
         let i = store.load(e.id).map_err(io::Error::other)?;
-        let (dod, delta) =
-            fa_storage::timestamp_stage_bytes(&i.frames).map_err(io::Error::other)?;
         let worst = i.frames.iter().map(|f| f.frametime).max().unwrap_or(0);
         println!(
-            "#{} {} octets, {} frames, {} pics, pire frame {:.1} ms, {} tranches, {} sondes, {} processus ; \
-             timestamps : {dod} o (delta de delta), {delta} o (delta)",
+            "#{} {} octets, {} frames, {} pics, pire frame {:.1} ms, {} tranches, {} sondes, {} processus",
             e.id,
             e.size,
             i.frames.len(),

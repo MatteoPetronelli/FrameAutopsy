@@ -3,8 +3,6 @@
 //! list without decoding.
 #![forbid(unsafe_code)]
 
-pub mod codec;
-
 use fa_core::summary::Summary;
 use fa_core::window::{Bucket, FrameRec, ProbeSample, Snapshot};
 use rusqlite::{params, Connection, OpenFlags};
@@ -59,12 +57,10 @@ struct Record {
     tick_hz: u64,
     trigger_ts: u64,
     spikes: u32,
-    /// Frame timestamps through [`codec::encode_timestamps`].
-    #[serde(with = "serde_bytes")]
-    ts: Vec<u8>,
+    /// Delta between consecutive frame timestamps (plain deltas: the delta-of-delta stage saved 3 %, under the 5 % bar).
+    ts: Vec<u64>,
     /// `frametime - (ts - previous ts)` per frame: zero with a single swap chain.
-    #[serde(with = "serde_bytes")]
-    residual: Vec<u8>,
+    residual: Vec<i64>,
     buckets: Vec<Bucket>,
     probes: Vec<ProbeSample>,
     context: Context,
@@ -92,18 +88,19 @@ pub struct Entry {
 }
 
 pub fn encode(tick_hz: u64, s: &Snapshot, context: &Context) -> Result<Vec<u8>> {
-    let ts: Vec<u64> = s.frames.iter().map(|f| f.ts).collect();
     let mut prev = 0u64;
-    let residual = codec::encode_signed(s.frames.iter().map(|f| {
+    let (mut ts, mut residual) = (Vec::new(), Vec::new());
+    for f in &s.frames {
         let delta = f.ts.wrapping_sub(prev);
         prev = f.ts;
-        f.frametime.wrapping_sub(delta) as i64
-    }));
+        ts.push(delta);
+        residual.push(f.frametime.wrapping_sub(delta) as i64);
+    }
     let record = Record {
         tick_hz,
         trigger_ts: s.trigger_ts,
         spikes: s.spikes,
-        ts: codec::encode_timestamps(&ts),
+        ts,
         residual,
         buckets: s.buckets.clone(),
         probes: s.probes.clone(),
@@ -117,24 +114,21 @@ pub fn encode(tick_hz: u64, s: &Snapshot, context: &Context) -> Result<Vec<u8>> 
 
 pub fn decode(blob: &[u8]) -> Result<Incident> {
     let r: Record = rmp_serde::from_slice(&zstd::decode_all(blob)?)?;
-    let ts = codec::decode_timestamps(&r.ts).ok_or(Error::Corrupt)?;
-    let residual = codec::decode_signed(&r.residual).ok_or(Error::Corrupt)?;
-    if ts.len() != residual.len() {
+    if r.ts.len() != r.residual.len() {
         return Err(Error::Corrupt);
     }
     let mut prev = 0u64;
-    let frames = ts
-        .iter()
-        .zip(residual)
-        .map(|(&t, res)| {
-            let delta = t.wrapping_sub(prev);
-            prev = t;
-            FrameRec {
-                ts: t,
-                frametime: delta.wrapping_add(res as u64),
-            }
-        })
-        .collect();
+    let frames =
+        r.ts.iter()
+            .zip(&r.residual)
+            .map(|(&delta, &res)| {
+                prev = prev.wrapping_add(delta);
+                FrameRec {
+                    ts: prev,
+                    frametime: delta.wrapping_add(res as u64),
+                }
+            })
+            .collect();
     Ok(Incident {
         tick_hz: r.tick_hz,
         trigger_ts: r.trigger_ts,
@@ -144,18 +138,6 @@ pub fn decode(blob: &[u8]) -> Result<Incident> {
         probes: r.probes,
         context: r.context,
     })
-}
-
-/// Compressed bytes of an incident's frame timestamps with the delta-of-delta stage and with plain deltas
-/// (SIMD-01 recheck on real records).
-pub fn timestamp_stage_bytes(frames: &[FrameRec]) -> Result<(usize, usize)> {
-    let ts: Vec<u64> = frames.iter().map(|f| f.ts).collect();
-    let deltas: Vec<u64> = ts.windows(2).map(|w| w[1] - w[0]).collect();
-    let z = |b: &[u8]| zstd::encode_all(b, ZSTD_LEVEL).map(|v| v.len());
-    Ok((
-        z(&codec::encode_timestamps(&ts))?,
-        z(&rmp_serde::to_vec(&deltas)?)?,
-    ))
 }
 
 pub struct Store {

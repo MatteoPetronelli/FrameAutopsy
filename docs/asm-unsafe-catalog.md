@@ -147,9 +147,8 @@ The user answers "compris" (or asks questions) before the block is merged.
 | delta + zstd (reference) | 52 456 | 0 | 96 to 107 |
 | delta-of-delta + zigzag + varint + zstd | 44 270 | **-15.6 %** | 28 to 34 |
 
-Verdict: the delta-of-delta + scalar varint stage ships as safe Rust (over the 5 % bar; share of the whole record to be
-checked in task 4.1). **Stream VByte is not written**: the whole encode, zstd included, is about 30 us once per
-incident, so the varint is no bottleneck.
-
-Task 4.1, whole record (real timestamps, synthetic event series): 18 118 bytes; the stage saves 945 bytes, about
-5.0 %, right at the bar. To be rechecked on real incidents (task 6.3).
+Verdict (first reading, timestamp stream only): over the 5 % bar. **Revised 2026-12-22 on real incidents** (3 incidents
+recorded by the installed collector, whole records of 19 956 to 23 808 bytes): the stage saves 700 to 780 bytes, **3.2 to
+3.4 % of the stored record**, under the bar the spec sets on stored bytes. It is not shipped: frame timestamps are stored
+as plain deltas. The code and its test fixtures were removed (commit history keeps them). **Stream VByte is not written**:
+the whole encode, zstd included, took about 30 us once per incident, so the varint is no bottleneck.

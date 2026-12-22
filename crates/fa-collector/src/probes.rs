@@ -33,8 +33,9 @@ impl Probes {
             let mut duty = Duty::new(1_000_000_000);
             let mut spent = [0u64; MAX_CPUS];
             let (mut total, mut next, mut since) = (0u64, 0usize, epoch);
-            // Span of the sampling, so that idle time does not dilute the reported duty cycle.
-            let (mut first, mut last) = (None, 0u64);
+            // Per CPU: first and last sample, and the last one's duration. Its rest falls after the span, so it
+            // is left out of the duty cycle (counting it would overstate a handful of samples by 1/n).
+            let mut seen = [(0u64, 0u64, 0u64, 0u64); MAX_CPUS];
             while !s.load(Ordering::Relaxed) {
                 std::thread::sleep(PAUSE);
                 let mask = m.load(Ordering::Relaxed);
@@ -50,22 +51,29 @@ impl Probes {
                         duty.ran(cpu, now, ticks);
                         spent[cpu] += ticks;
                         total += 1;
-                        first.get_or_insert(now);
-                        last = now;
+                        let e = &mut seen[cpu];
+                        if e.3 == 0 {
+                            e.0 = now;
+                        }
+                        (e.1, e.2, e.3) = (now, ticks, e.3 + 1);
                         let _ = tx.try_send((cpu as u16, khz));
                     }
                 }
                 if since.elapsed() >= REPORT {
-                    if let Some(first) = first.take() {
-                        let span = (last - first).max(1_000_000_000);
-                        let worst = spent.iter().max().copied().unwrap_or(0);
+                    let duty = (0..MAX_CPUS)
+                        .filter(|&c| seen[c].3 >= 2)
+                        .map(|c| {
+                            let (first, last, last_ticks, _) = seen[c];
+                            (spent[c] - last_ticks) as f64 * 100.0 / (last - first) as f64
+                        })
+                        .fold(0.0, f64::max);
+                    if total > 0 {
                         log.lock().unwrap().line(&format!(
-                            "probe duty: {total} samples over {:.1} s, worst CPU {:.5} % of that time (cap 0.01 %)",
-                            span as f64 / 1e9,
-                            worst as f64 * 100.0 / span as f64
+                            "probe duty: {total} samples, worst CPU {duty:.5} % of its sampling time (cap 0.01 %)"
                         ));
                     }
-                    (spent, total, since) = ([0; MAX_CPUS], 0, Instant::now());
+                    (spent, seen, total, since) =
+                        ([0; MAX_CPUS], [(0, 0, 0, 0); MAX_CPUS], 0, Instant::now());
                 }
             }
         });

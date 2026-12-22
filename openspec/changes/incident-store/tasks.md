@@ -46,12 +46,12 @@ Each group below ends with it, green.
 
 - [x] 6.1 Wire window, trigger and snapshot pool into the `fa-collector` analysis path, and a worker that compresses, stores, summarizes and applies retention; verify the hot path still allocates nothing under the counting allocator.
 - [x] 6.2 Publish stored and dropped incident counts in the status; verify `fa collector status` shows them.
-- [ ] 6.3 Verify on the installed collector (user runs `fa install`, then a Lab scenario with injected stalls, admin terminal) that incidents and a session summary reach `store.db`; log drops and own CPU in `docs/decisions.md` section 5.
+- [x] 6.3 Verify on the installed collector (user runs `fa install`, then a Lab scenario with injected stalls, admin terminal) that incidents and a session summary reach `store.db`; log drops and own CPU in `docs/decisions.md` section 5.
 - [ ] 6.4 Run the gate and verify it is green.
 
 ## 7. Conditional codec (only if task 2.3 says it ships)
 
-- [x] 7.1 (conditional) Implement delta-of-delta + zigzag + scalar varint in safe Rust; verify a round-trip property test (`property-based-testing`).
+- [x] 7.1 (skipped on real incidents: 3.2 % of the record, under 5 %, task 4.1) Implement delta-of-delta + zigzag + scalar varint in safe Rust; verify a round-trip property test (`property-based-testing`).
 - [x] 7.2 (skipped: SIMD-01 not written, task 2.3) Implement Stream VByte `pshufb` intrinsics in `fa-asm` with `FA_FORCE_SCALAR=1` fallback; verify parity with the scalar reference and a recorded bench.
 - [x] 7.3 (skipped: SIMD-01 not written, task 2.3) Write the asm candidate only if intrinsics lose; verify parity and a bench; delete the loser if the win is under 5 %.
 - [x] 7.4 (skipped: SIMD-01 not written, task 2.3) Explanation checkpoint (French) for each new unsafe/asm block; verify the user answered "compris".
