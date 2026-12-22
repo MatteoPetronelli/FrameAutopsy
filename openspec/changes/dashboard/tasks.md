@@ -5,11 +5,11 @@ or the user's eyes and are ticked only after the user has done them.
 
 ## 1. Spikes: read-only access and frametime size
 
-- [ ] 1.1 Open `%ProgramData%\FrameAutopsy\store.db` read-only as a standard user while the elevated collector writes; record the result.
-- [ ] 1.2 Repeat with the collector stopped (user stops it), with and without `-wal`/`-shm`, then with `immutable=1` when no `-wal` exists; record the result.
-- [ ] 1.3 If a case fails, decide the fallback with the user before any view; verify it is in `docs/decisions.md` section 5.
-- [ ] 1.4 Measure stored bytes per frame on frametimes from existing captures (`u32` ns, plain against delta, both with zstd 3); log the encoding, block size and MB per hour at 144 FPS in `docs/decisions.md` section 5.
-- [ ] 1.5 Run the gate and verify it is green.
+- [x] 1.1 Open `%ProgramData%\FrameAutopsy\store.db` read-only as a standard user while the elevated collector writes; record the result.
+- [x] 1.2 Repeat with the collector stopped (user stops it), with and without `-wal`/`-shm`, then with `immutable=1` when no `-wal` exists; record the result.
+- [x] 1.3 If a case fails, decide the fallback with the user before any view; verify it is in `docs/decisions.md` section 5.
+- [x] 1.4 Measure stored bytes per frame on frametimes from existing captures (`u32` ns, plain against delta, both with zstd 3); log the encoding, block size and MB per hour at 144 FPS in `docs/decisions.md` section 5.
+- [x] 1.5 Run the gate and verify it is green.
 
 ## 2. Store: frametimes and format version
 
@@ -17,8 +17,9 @@ or the user's eyes and are ticked only after the user has done them.
 - [ ] 2.2 Add the `frames` table, its worker insert and its read function; verify a round trip and that block frames match the summary frames.
 - [ ] 2.3 Extend retention to `frames` (age, and cap by date across incidents and blocks); verify with tests checked by mutation.
 - [ ] 2.4 Add `user_version`; verify version 0 is upgraded without deleting a record, a newer version is refused, and one unreadable record does not fail a list.
-- [ ] 2.5 Return session id and date with each summary; verify `fa collector store` still works.
-- [ ] 2.6 Run the gate and verify it is green.
+- [ ] 2.5 Apply the open rule of design D-2 in `Store::open_read_only`; verify the no-`-wal`, `-wal` without `-shm` and normal cases with tests.
+- [ ] 2.6 Return session id and date with each summary; verify `fa collector store` still works.
+- [ ] 2.7 Run the gate and verify it is green.
 
 ## 3. Crate and shared types
 
