@@ -69,10 +69,10 @@ five gaps in the written plan: collector wiring, thread map, probe opt-in, CPU m
   PresentMon CSVs, Lab journals) is gitignored; `scripts/lab-verify.ps1` writes in `measurements/lab-runs/`. The old probe CSVs of lot 3 are
   in `docs/measurements/`.
 
-## Current state (lot 8 done on branch `lot-8-incident-store`, 2026-12-22)
+## Current state (lot 8 merged into `main` and pushed, 2026-12-22)
 
-Lots 0 to 8 are done and archived under `openspec/changes/archive/`; the lot 8 branch is merged into `main` only after
-the user's go (see `git log` for the hash). `openspec/specs/` holds 12 specs (the 11 earlier plus `incident-store`).
+Lots 0 to 8 are done and archived under `openspec/changes/archive/`; the lot 8 branch (kept local) is merged into `main`
+(`fe59b06`) and `main` is pushed to `origin`. `openspec/specs/` holds 12 specs (the 11 earlier plus `incident-store`).
 `openspec/changes/` holds `dashboard`. The gate is green and includes Miri.
 
 Crates: `fa-core` (matrix, `TargetProcess`, clock math), `fa-asm` (CPUID, TSC, frequency chain, pointer chase, bandwidth,
@@ -118,6 +118,14 @@ in `docs/asm-unsafe-catalog.md`. ASM-07 dropped (lot 6: plain sweep beat `clflus
   us), thread to process attribution for context switches (needs a thread map; open for lots 7 and 8).
 
 ### Open items outside the code
+
+- **Decide at the start of lot 9** (proposed by Claude 2026-12-22, not yet answered by the user): (1) add a format version
+  to the stored records before the UI reads the store (today an older record is "illisible"); (2) the user's
+  `store.db` still holds three records of the first lot 8 test in the old format: `fa uninstall --purge-data` (elevated)
+  then `fa install` gives a clean store.
+- **User-run anti-cheat test of the in-game probes** (O4 in game, `probes=on` in `%ProgramData%\FrameAutopsy\config`):
+  not done. The lot 7 test ran the collector without any probe, so it proves nothing about them. Until it passes, no
+  agent turns `probes=on` on next to a game, and `compliance.toml` stays as it is.
 
 - Riot: the product is registered as a personal project on the Riot Developer Portal (`docs/compliance.md` 2.1); the
   user reports everything is confirmed, nothing in writing; the DevRel message was not sent. The technical question about
