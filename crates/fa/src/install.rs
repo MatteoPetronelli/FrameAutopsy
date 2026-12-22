@@ -266,7 +266,10 @@ pub fn store_cmd() -> io::Result<()> {
     let entries = store.incidents().map_err(io::Error::other)?;
     println!("{} incidents", entries.len());
     for e in entries {
-        let i = store.load(e.id).map_err(io::Error::other)?;
+        let Ok(i) = store.load(e.id) else {
+            println!("#{} {} octets, illisible (autre format)", e.id, e.size);
+            continue;
+        };
         let worst = i.frames.iter().map(|f| f.frametime).max().unwrap_or(0);
         println!(
             "#{} {} octets, {} frames, {} pics, pire frame {:.1} ms, {} tranches, {} sondes, {} processus",

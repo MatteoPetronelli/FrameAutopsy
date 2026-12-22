@@ -6,13 +6,15 @@ triggered by a stutter) → act (reversible actions on *other* processes and the
 A/B blocks, exact sign-flip test on 1 % lows). Rust workspace (edition 2021), elevated headless collector + non-elevated
 egui UI. Target games: LoL, VALORANT, Fortnite, Overwatch 2, Minecraft Java (client); any other game is observe-only.
 
-**Status (2026-11-29): lots 0 to 7 done** (workspace, gate, counting allocator, compliance matrix, `TargetProcess`,
+**Status (2026-12-22): lots 0 to 8 done** (workspace, gate, counting allocator, compliance matrix, `TargetProcess`,
 `OpenProcess` source test, TSC clock, topology, pinning, driverless probes, `fa check`; lot 5: ETW session in
 `fa-win::etw`, SPSC ring in `fa-sync`, decoders and frame extraction in `fa-capture`, `fa capture`, PresentMon parity
 100 % on Opera; lot 6: the Lab, `fa lab`, 9 injectors with ground-truth journal, `fa-win::render` and `labsys`). ASM-01, ASM-03, ASM-04, ASM-06 tied so intrinsics/Rust ship, ASM-02 asm kept; SYNC-01 beat `rtrb`
-(ring kept, Miri in the gate). OpenSpec changes of lots 8 and 9 are written and wait for the user's validation at the
-start of each lot. Product registered on the Riot Developer Portal as a personal project (`docs/compliance.md` 2.1);
-Riot technical questions (stack walks) wait for lot 11. Lot 7: `fa-collector` (elevated scheduled task), `fa install`/`uninstall`, seqlock shm + command pipe with DACLs, anti-cheat matrix run by the user on all 5 games: baseline observers O1 O2 O4 O5 `allowed`; CPU budget (1 %) exceeded on 4 of 5 games, kept as a target and revisited after lot 8. ASM-07 dropped (plain sweep beat `clflush`). Next: lot 8 `incident-store`.
+(ring kept, Miri in the gate). OpenSpec change of lot 9 is written and waits for the user's validation at the start of the lot. Product registered on the Riot Developer Portal as a personal project (`docs/compliance.md` 2.1);
+Riot technical questions (stack walks) wait for lot 11. Lot 7: `fa-collector` (elevated scheduled task), `fa install`/`uninstall`, seqlock shm + command pipe with DACLs, anti-cheat matrix run by the user on all 5 games: baseline observers O1 O2 O4 O5 `allowed`; CPU budget (1 %) exceeded on 4 of 5 games, kept as a target and revisited after lot 8. ASM-07 dropped (plain sweep beat `clflush`). Lot 8 `incident-store`: window ring, trigger and snapshot pool in `fa-core`
+(allocation-free, proven), `fa-storage` (SQLite WAL, MessagePack + zstd, 30 days / 2 GB, session summary), thread map,
+probe CPU choice and duty cap, collector wiring; SIMD-01 dropped (delta-of-delta saved 3 % of real records, under 5 %),
+in-game probes off by default until the user's anti-cheat test covers them. Next: lot 9 `dashboard`.
 
 ## Working agreement
 - Talk to the user in **French**. Code, identifiers, commits, OpenSpec artifacts and technical docs in **English**.
