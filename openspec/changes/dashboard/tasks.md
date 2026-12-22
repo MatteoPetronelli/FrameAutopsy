@@ -1,51 +1,63 @@
 # Tasks
 
-Gate = `powershell -File scripts/gate.ps1` (headers, fmt, clippy -D warnings, test --workspace, graphify update). Each
-group below ends with it, green. Dependency: lots 7 and 8 merged (real `store.db`, shared memory, pipe).
+Gate = `powershell -File scripts/gate.ps1`. Each group ends with it, green. Tasks marked (user) need an elevated terminal
+or the user's eyes and are ticked only after the user has done them.
 
-## 1. Spike: read-only WAL access
+## 1. Spikes: read-only access and frametime size
 
-- [ ] 1.1 Open `%ProgramData%\FrameAutopsy\store.db` read-only as a standard user while the elevated collector writes; verify the read succeeds and record the result.
-- [ ] 1.2 Repeat with no writer running (with and without `-wal`/`-shm` present); verify and record the result.
-- [ ] 1.3 If either case fails, show the result to the user and decide the fallback (read-only shared memory or snapshot file) BEFORE any view; verify the decision is recorded in `docs/decisions.md` section 5.
-- [ ] 1.4 Run the gate and verify it is green.
+- [ ] 1.1 Open `%ProgramData%\FrameAutopsy\store.db` read-only as a standard user while the elevated collector writes; record the result.
+- [ ] 1.2 Repeat with the collector stopped (user stops it), with and without `-wal`/`-shm`, then with `immutable=1` when no `-wal` exists; record the result.
+- [ ] 1.3 If a case fails, decide the fallback with the user before any view; verify it is in `docs/decisions.md` section 5.
+- [ ] 1.4 Measure stored bytes per frame on frametimes from existing captures (`u32` ns, plain against delta, both with zstd 3); log the encoding, block size and MB per hour at 144 FPS in `docs/decisions.md` section 5.
+- [ ] 1.5 Run the gate and verify it is green.
 
-## 2. Crate, dependencies, shared helpers
+## 2. Store: frametimes and format version
 
-- [ ] 2.1 Create `fa-ui` with `#![forbid(unsafe_code)]`, `eframe` and `egui_plot` (versions current at lot start); verify `cargo build -p fa-ui` succeeds and the crate contains no `unsafe`.
-- [ ] 2.2 Move `fr_num` to `fa-core` and re-export from `fa-probe::health`; verify the existing health golden tests still pass.
-- [ ] 2.3 Add a source test that `fa-ui` opens no process handle and no read-write SQLite connection; verify it fails on a deliberately added `OpenProcess` and read-write open (`mutation-verified-testing`).
-- [ ] 2.4 Run the gate and verify it is green.
+- [ ] 2.1 Add the pre-sized frametime buffer and its spare to the analysis; verify zero allocation with the counting allocator, and the block-full, 10-minute, game-stop and no-spare cases with tests.
+- [ ] 2.2 Add the `frames` table, its worker insert and its read function; verify a round trip and that block frames match the summary frames.
+- [ ] 2.3 Extend retention to `frames` (age, and cap by date across incidents and blocks); verify with tests checked by mutation.
+- [ ] 2.4 Add `user_version`; verify version 0 is upgraded without deleting a record, a newer version is refused, and one unreadable record does not fail a list.
+- [ ] 2.5 Return session id and date with each summary; verify `fa collector store` still works.
+- [ ] 2.6 Run the gate and verify it is green.
 
-## 3. Timeline first, then measure
+## 3. Crate and shared types
 
-- [ ] 3.1 Implement min/max decimation with unit tests (peak preserved, length at most 2W+2, monotonic x); verify with a bench on 100k and 1M points.
-- [ ] 3.2 Load one real lot 8 session on a worker thread and draw its timeline with incident markers; verify manually on a real session.
-- [ ] 3.3 Measure first-frame time and working set for glow and wgpu, and the adapter used on the Optimus laptop; verify under 300 ms and 60 MB or record the gap, and log the renderer choice in `docs/decisions.md` section 5.
-- [ ] 3.4 Run the gate and verify it is green.
+- [ ] 3.1 Create `fa-ui` with `#![forbid(unsafe_code)]`, `eframe` and `egui_plot` (versions current at lot start); verify it builds.
+- [ ] 3.2 Move `fr_num`, the health report types and the shared-memory name and status indices to `fa-core`, re-exported from their old paths; verify the health golden tests pass unchanged.
+- [ ] 3.3 Add a source test that `fa-ui` opens no read-write SQLite connection and does not depend on `fa-probe` or `fa-collector`; verify by mutation. Verify the existing `OpenProcess` scan covers `fa-ui`.
+- [ ] 3.4 Copy `fa-ui.exe` in `fa install`, and stop install and uninstall early while it is open, using the process list and no process handle; verify with a test.
+- [ ] 3.5 (user) Reinstall and record a new session of 100k+ frames; verify its frames are in the store and record the collector's CPU and memory in `docs/decisions.md` section 5.
+- [ ] 3.6 Run the gate and verify it is green.
 
-## 4. Other views
+## 4. Timeline first, then measure
 
-- [ ] 4.1 Sessions list (game, date, duration, FPS, lows, incidents) with French text and `fr_num`; verify with a test on the rendered strings.
-- [ ] 4.2 Incident detail (window, causes, attribution when available) and health check report; verify on real data.
-- [ ] 4.3 Live view through the read-only shared memory and the SYNC-02 reader, with a "collecteur arrete" state; verify manually with the collector running and stopped, and that the mapping uses `FILE_MAP_READ`.
-- [ ] 4.4 Proposals and experiments views with empty states; actions only via the command channel; verify a forged id sent by a test client is rejected by the collector and the UI writes nothing.
-- [ ] 4.5 Run the gate and verify it is green.
+- [ ] 4.1 Implement min/max decimation with unit tests (peak preserved, length at most 2W+2, monotonic x); verify with a bench on 100k and 1M points.
+- [ ] 4.2 Load the session of 3.5 on a worker thread and draw its timeline with incident markers; verify on real data.
+- [ ] 4.3 Measure first-frame time, working set and adapter used for glow and wgpu; log the renderer choice in `docs/decisions.md` section 5. If the budget is missed, fix it before group 5.
+- [ ] 4.4 Run the gate and verify it is green.
 
-## 5. Export, accessibility, play behaviour
+## 5. Other views
 
-- [ ] 5.1 Markdown and JSON export to a user-chosen path with atomic write; verify with golden files and an error on a read-only target path.
-- [ ] 5.2 Keyboard navigation and non-colour cues; verify by using every view without the mouse and a test that markers differ by shape and label.
-- [ ] 5.3 No focus steal; verify manually, with a window in the foreground, that launching or updating `fa-ui` does not take focus (any test with a real game is run by the user only).
+- [ ] 5.1 Sessions list, one row per session, lows computed with `fa_core::summary::Accumulator`; verify with a test on the rendered strings, including a session without frametimes.
+- [ ] 5.2 Incident detail (window, event series, context) and health check report from the `fa check` JSON files, parsed as untrusted input; verify on real data and with a malformed file.
+- [ ] 5.3 Live view through `Subscriber`, with a "collecteur arrêté" state; verify with the collector running and stopped.
 - [ ] 5.4 Run the gate and verify it is green.
 
-## 6. Done criteria
+## 6. Export, accessibility, play behaviour
 
-- [ ] 6.1 Verify first frame under 300 ms and working set under 60 MB on the laptop and a 100k-point timeline that stays smooth; paste the numbers in `docs/decisions.md` section 5.
-- [ ] 6.2 Take screenshots for the README (sessions, timeline, incident, live view); verify they are in the repo and small.
-- [ ] 6.3 Run `openspec validate dashboard --strict`; verify it passes.
+- [ ] 6.1 Markdown and JSON export to a user-chosen path with atomic write; verify with golden files and an error on a read-only target path.
+- [ ] 6.2 Keyboard navigation and non-colour cues; verify every view without the mouse and test that markers differ by shape and label.
+- [ ] 6.3 (user) Verify that an update of `fa-ui` behind another window does not take the focus (only the user tests with a real game).
 - [ ] 6.4 Run the gate and verify it is green.
+
+## 7. Done criteria
+
+- [ ] 7.1 Verify first frame under 300 ms, working set under 60 MB and a smooth 100k-point timeline; log the numbers in `docs/decisions.md` section 5.
+- [ ] 7.2 Add small screenshots to the README (sessions, timeline, incident, live view), without personal data.
+- [ ] 7.3 Align `specifications.md`, `roadmap.md` and `docs/architecture.md`: `frames` table, UI dependencies, proposals view in lot 12, experiments view in lot 13.
+- [ ] 7.4 Run `openspec validate dashboard --strict`; verify it passes.
+- [ ] 7.5 Run the gate and verify it is green.
 
 ## Workflow follow-up
 
-- Archive the change after the user validates the views and the branch is merged (`openspec-archive-change`).
+- Archive the change after the user validates the views (`openspec-archive-change`), then retro and the user's go for the merge.
