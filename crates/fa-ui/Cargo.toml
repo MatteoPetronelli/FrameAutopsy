@@ -1,0 +1,23 @@
+[package]
+name = "fa-ui"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
+# 0.35 is the last version for Rust 1.92 (0.36 and later need 1.95).
+eframe = { version = "0.35.0", default-features = false, features = ["accesskit", "default_fonts", "glow"] }
+egui_plot = "0.36.0"
+fa-core = { version = "0.0.0", path = "../fa-core" }
+fa-storage = { version = "0.0.0", path = "../fa-storage" }
+fa-sync = { version = "0.0.0", path = "../fa-sync" }
+fa-win = { version = "0.0.0", path = "../fa-win" }
+serde_json = "1.0.154"
+
+[dev-dependencies]
+criterion = "0.8.2"
+
+[[bench]]
+name = "decimate"
+harness = false

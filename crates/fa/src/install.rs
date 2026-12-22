@@ -5,8 +5,8 @@
 //! the installing user's SID in its `config`, and registers the task "FrameAutopsy Collector" from an XML that `fa`
 //! writes itself (no user-supplied path in it). The system tools are called by full path from `%SystemRoot%`.
 
-use fa_collector::run::{data_dir, PIPE_NAME, SHM_NAME};
-use fa_collector::status;
+use fa_collector::run::{data_dir, PIPE_NAME};
+use fa_collector::status::{self, SHM_NAME};
 use fa_core::command::{decode_reply, encode, Command, MAX_MESSAGE};
 use fa_storage::Store;
 use fa_sync::layout::STATUS_WORDS;
@@ -19,6 +19,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const TASK: &str = "FrameAutopsy Collector";
 const COLLECTOR: &str = "fa-collector.exe";
+const UI: &str = "fa-ui.exe";
 
 fn sys32(tool: &str) -> PathBuf {
     PathBuf::from(std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into()))
@@ -132,16 +133,33 @@ fn harden_data_dir(dir: &Path) -> io::Result<()> {
     Ok(())
 }
 
+fn ui_open(names: &[String]) -> bool {
+    names.iter().any(|n| n.eq_ignore_ascii_case(UI))
+}
+
+/// Windows locks a running executable: stop before anything is changed. Names only, no process handle.
+fn refuse_if_ui_open() -> io::Result<()> {
+    if ui_open(&fa_win::procs::process_names()?) {
+        return Err(io::Error::other(
+            "la fenêtre FrameAutopsy (fa-ui.exe) est ouverte : fermez-la puis relancez la commande, rien n'a été modifié",
+        ));
+    }
+    Ok(())
+}
+
 pub fn install() -> io::Result<()> {
     let here = std::env::current_exe()?;
     let src_dir = here
         .parent()
         .ok_or_else(|| io::Error::other("pas de dossier"))?;
-    let collector_src = src_dir.join(COLLECTOR);
-    if !collector_src.is_file() {
-        return Err(io::Error::other(format!(
-            "{COLLECTOR} introuvable à côté de fa.exe : lancez `cargo build --release -p fa -p fa-collector`"
-        )));
+    refuse_if_ui_open()?;
+    let (collector_src, ui_src) = (src_dir.join(COLLECTOR), src_dir.join(UI));
+    for (src, name) in [(&collector_src, COLLECTOR), (&ui_src, UI)] {
+        if !src.is_file() {
+            return Err(io::Error::other(format!(
+                "{name} introuvable à côté de fa.exe : lancez `cargo build --release -p fa -p fa-collector -p fa-ui`"
+            )));
+        }
     }
     let who = run_tool(
         "whoami.exe",
@@ -165,6 +183,7 @@ pub fn install() -> io::Result<()> {
     })?;
     for (from, name) in [
         (collector_src.as_path(), COLLECTOR),
+        (ui_src.as_path(), UI),
         (here.as_path(), "fa.exe"),
     ] {
         let to = prog.join(name);
@@ -210,6 +229,7 @@ pub fn install() -> io::Result<()> {
 }
 
 pub fn uninstall(purge_data: bool) -> io::Result<()> {
+    refuse_if_ui_open()?;
     let _ = run_tool("schtasks.exe", &[os("/End"), os("/TN"), os(TASK)]);
     match run_tool(
         "schtasks.exe",
@@ -337,6 +357,13 @@ fn ask_status() -> io::Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_open_ui_is_found_by_its_exact_name() {
+        let l = |n: &str| vec!["explorer.exe".to_string(), n.to_string()];
+        assert!(ui_open(&l("fa-ui.exe")) && ui_open(&l("FA-UI.EXE")));
+        assert!(!ui_open(&l("fa-ui.exe.bak")) && !ui_open(&l("fa.exe")));
+    }
 
     #[test]
     fn whoami_output_is_parsed_and_junk_is_refused() {
