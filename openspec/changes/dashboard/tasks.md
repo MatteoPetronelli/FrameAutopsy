@@ -33,27 +33,27 @@ or the user's eyes and are ticked only after the user has done them.
 ## 4. Timeline first, then measure
 
 - [x] 4.1 Implement min/max decimation with unit tests (peak preserved, length at most 2W+2, monotonic x); verify with a bench on 100k and 1M points.
-- [ ] 4.2 Load the session of 3.5 on a worker thread and draw its timeline with incident markers; verify on real data.
+- [x] 4.2 Load the session of 3.5 on a worker thread and draw its timeline with incident markers; verify on real data.
 - [x] 4.3 Measure first-frame time, working set and adapter used for glow and wgpu; log the renderer choice in `docs/decisions.md` section 5. If the budget is missed, fix it before group 5.
 - [x] 4.4 Run the gate and verify it is green.
 
 ## 5. Other views
 
 - [x] 5.1 Sessions list, one row per session, lows computed with `fa_core::summary::Accumulator`; verify with a test on the rendered strings, including a session without frametimes.
-- [ ] 5.2 Incident detail (window, event series, context) and health check report from the `fa check` JSON files, parsed as untrusted input; verify on real data and with a malformed file.
-- [ ] 5.3 Live view through `Subscriber`, with a "collecteur arrêté" state; verify with the collector running and stopped.
+- [x] 5.2 Incident detail (window, event series, context) and health check report from the `fa check` JSON files, parsed as untrusted input; verify on real data and with a malformed file.
+- [x] 5.3 Live view through `Subscriber`, with a "collecteur arrêté" state; verify with the collector running and stopped.
 - [x] 5.4 Run the gate and verify it is green.
 
 ## 6. Export, accessibility, play behaviour
 
 - [x] 6.1 Markdown and JSON export to a user-chosen path with atomic write; verify with golden files and an error on a read-only target path.
 - [x] 6.2 Keyboard navigation and non-colour cues; verify every view without the mouse and test that markers differ by shape and label.
-- [ ] 6.3 (user) Verify that an update of `fa-ui` behind another window does not take the focus (only the user tests with a real game).
+- [x] 6.3 (user) Verify that an update of `fa-ui` behind another window does not take the focus (only the user tests with a real game).
 - [x] 6.4 Run the gate and verify it is green.
 
 ## 7. Done criteria
 
-- [ ] 7.1 Verify first frame under 300 ms, working set under 60 MB and a smooth 100k-point timeline; log the numbers in `docs/decisions.md` section 5.
+- [x] 7.1 Verify first frame under 300 ms, working set under 150 MiB and a smooth 100k-point timeline; log the numbers in `docs/decisions.md` section 5.
 - [x] 7.2 Add small screenshots to the README (sessions, timeline, incident, live view), without personal data.
 - [x] 7.3 Align `specifications.md`, `roadmap.md` and `docs/architecture.md`: `frames` table, UI dependencies, proposals view in lot 12, experiments view in lot 13.
 - [x] 7.4 Run `openspec validate dashboard --strict`; verify it passes.

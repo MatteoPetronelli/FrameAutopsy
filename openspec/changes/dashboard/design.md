@@ -4,7 +4,7 @@
 
 Lot 7 provides the collector, the read-only shared memory (seqlock, SYNC-02) and the command pipe. Lot 8 provides
 `store.db` (SQLite WAL, MessagePack + zstd blobs) in `%ProgramData%\FrameAutopsy` (admin write, users read). Budgets
-(`docs/architecture.md` section 6): first frame under 300 ms, working set under 60 MB (calibrate). Target machine:
+(`docs/architecture.md` section 6): first frame under 300 ms, working set under 150 MiB (recalibrated from 60 MB, 2026-12-22). Target machine:
 i5-11400H, RTX 3060 Laptop + Intel UHD (Optimus), Windows 11.
 
 ## Goals / Non-Goals
@@ -60,7 +60,7 @@ and working set for each. Optimus risk: the window may wake the RTX 3060 and cos
 which adapter is used and prefer the integrated one if it meets the budget.
 
 Measured: glow wins on every count (first frame 253 ms against 1 027, working set 132 MiB against 248) and loads the Intel
-driver only. The 60 MB target is not reachable with egui here: an empty window takes 125 MiB.
+driver only. The 60 MB target is not reachable with egui here: an empty window takes 125 MiB. The user approved 150 MiB.
 
 **D-9 Accessibility.** Full keyboard navigation (tab order, arrow keys in lists and timeline, Enter to open, Esc to go
 back). Incident markers use shape and label, not only colour; severities carry text. Contrast checked by eye on both
@@ -88,7 +88,7 @@ before any change while it is open. No Start menu shortcut in this lot.
 ## Risks / Trade-offs
 
 - [WAL read-only fails for a standard user] -> `immutable=1` only without a `-wal` (D-2).
-- [First frame over 300 ms or 60 MB] -> measured before extra views; renderer choice (D-8); lazy view construction.
+- [First frame over 300 ms or 150 MiB] -> measured before extra views; renderer choice (D-8); lazy view construction.
 - [Optimus wakes the dGPU] -> unverified; measure adapter and power; prefer integrated GPU.
 - [100k+ points janky] -> decimation, cache, benchmark (D-7).
 - [Frametime blocks cost CPU, memory or disk] -> 1.54 MB per hour at 144 FPS measured in group 1, CPU and memory after reinstall (the 1 % CPU

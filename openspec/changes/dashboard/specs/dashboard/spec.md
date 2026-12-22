@@ -1,12 +1,12 @@
 ## ADDED Requirements
 
 ### Requirement: Fast and light
-`fa-ui` (egui/eframe, non-elevated) SHALL show its first frame in under 300 ms and stay under 60 MB working set
+`fa-ui` (egui/eframe, non-elevated) SHALL show its first frame in under 300 ms and stay under 150 MiB working set
 (calibrate).
 
 #### Scenario: Startup budget
 - **WHEN** `fa-ui` starts on the target machine with a populated store
-- **THEN** the first frame appears in under 300 ms and the working set stays under 60 MB
+- **THEN** the first frame appears in under 300 ms and the working set stays under 150 MiB
 
 ### Requirement: Views
 The UI SHALL offer: sessions list (game, date, duration, FPS, lows, incidents); session timeline (frametime plot with

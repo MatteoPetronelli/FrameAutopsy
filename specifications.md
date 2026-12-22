@@ -795,7 +795,7 @@ A fast egui interface, opened outside games, to read sessions, incidents, health
 ### Requirements
 
 #### Requirement: Fast and light
-`fa-ui` (egui/eframe, non-elevated) SHALL show its first frame in under 300 ms and stay under 60 MB working set
+`fa-ui` (egui/eframe, non-elevated) SHALL show its first frame in under 300 ms and stay under 150 MiB working set
 (calibrate).
 
 #### Requirement: Views
