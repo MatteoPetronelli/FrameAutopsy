@@ -762,15 +762,21 @@ intrinsics (`pshufb`) and asm. The codec stage ships only if it beats "delta + z
 implementations the fastest that beats the scalar reference on decode throughput ships.
 
 #### Requirement: Storage and retention
-Records SHALL be stored as MessagePack + zstd blobs in SQLite (WAL) with tables `sessions`, `incidents`, `probes`,
-`health_checks`, `experiments`. Retention SHALL be 30 rolling days AND 2 GB (oldest first), configurable.
+Records SHALL be stored as MessagePack + zstd blobs in SQLite (WAL) with tables `sessions`, `frames`, `incidents`,
+`probes`, `health_checks`, `experiments`. Retention SHALL be 30 rolling days AND 2 GB (oldest first), configurable.
 
 ##### Scenario: Cap reached
 - **WHEN** the store exceeds 2 GB
-- **THEN** the oldest incidents are deleted until it is under the cap
+- **THEN** the oldest incidents and frametime blocks are deleted until it is under the cap
 
 #### Requirement: Session summary
 Each game session SHALL record average FPS, 1 % low, 0.1 % low, P99 frametime and stutter count per 10 minutes.
+
+#### Requirement: Session frametimes (lot 9)
+The collector SHALL store every frametime of a tracked session in blocks, without allocating on the hot path.
+
+#### Requirement: Store format version (lot 9)
+The store SHALL carry a format version, checked by every reader; an upgrade SHALL delete no record.
 
 #### Requirement: In-game probe sampling
 During a game, the collector SHALL run probes only on logical CPUs not hosting the game's hot threads (from context
@@ -795,18 +801,18 @@ A fast egui interface, opened outside games, to read sessions, incidents, health
 #### Requirement: Views
 The UI SHALL offer: sessions list (game, date, duration, FPS, lows, incidents); session timeline (frametime plot with
 incident markers and probe overlays, min/max decimation per pixel for 100k+ points); incident detail (window, causes,
-attribution when available); health check report; live view from shared memory when the collector runs; proposals and
-experiments (from lots 12–13).
+attribution when available); health check report; live view from shared memory when the collector runs. The proposals
+view comes with lot 12 (`governor`), the experiments view with lot 13 (`ab-experiment`).
 
 #### Requirement: Read-only data access
 The UI SHALL read SQLite read-only and the shared memory read-only. Every action goes through the command channel.
 
 #### Requirement: Not required during play
-`fa-ui` MAY run during play (live view on a second screen, overlay) but nothing SHALL require it. Proposals in
-`confirm` mode SHALL be queued and reviewed after the match; no window or notification SHALL take focus during a match.
+`fa-ui` MAY run during play (live view on a second screen, overlay) but nothing SHALL require it. From lot 12,
+proposals in `confirm` mode SHALL be queued and reviewed after the match. No window or notification SHALL ever take focus.
 
 #### Requirement: Export
-Sessions, incidents and experiments SHALL be exportable as Markdown or JSON to a user-chosen path.
+Sessions, incidents and (from lot 13) experiments SHALL be exportable as Markdown or JSON to a user-chosen path.
 
 #### Requirement: Language and accessibility
 UI text SHALL be French (Claude's call). Navigation SHALL work with the keyboard, and color SHALL never be the only

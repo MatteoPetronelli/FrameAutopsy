@@ -1,6 +1,6 @@
 # Lot 8 verification (tasks 5.3 and 6.3): incidents reach the store, and the probe duty cycle. ELEVATED PowerShell:
 #   powershell -File scripts\store-verify.ps1 <run-name>
-# Build first: cargo build --release -p fa -p fa-collector. Close every game. A Lab window shows for about 40 s: leave it
+# Build first: cargo build --release -p fa -p fa-collector -p fa-ui. Close every game. A Lab window shows for about 40 s: leave it
 # visible and do not touch anything. The collector stays installed; the in-game probes are turned off again at the end.
 # Writes measurements\store\<run-name>\summary.txt.
 param(

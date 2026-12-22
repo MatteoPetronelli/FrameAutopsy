@@ -1,6 +1,6 @@
 # Lot 7 verification: `fa install` / collector task / `fa uninstall`. Run from an ELEVATED PowerShell:
 #   powershell -File scripts\install-verify.ps1 <run-name>
-# Build first: cargo build --release -p fa -p fa-collector
+# Build first: cargo build --release -p fa -p fa-collector -p fa-ui
 # Writes measurements\collector\<run-name>\summary.txt (transcript): lines `PASS <check>` / `FAIL <check>: <reason>`,
 # then `RESULT: ALL PASS` or `RESULT: n FAILED`. Uninstall always runs at the end. No handle is ever opened on a game process.
 # Non-elevated children use `runas /trustlevel:0x20000`; when one cannot be started the check is SKIPPED (not a failure).
@@ -15,7 +15,7 @@ Set-Location (Split-Path $PSScriptRoot)
 $repo = (Get-Location).Path
 $fa = Join-Path $repo 'target\release\fa.exe'
 $col = Join-Path $repo 'target\release\fa-collector.exe'
-if (-not ((Test-Path $fa) -and (Test-Path $col))) { Write-Error 'Compilez d abord : cargo build --release -p fa -p fa-collector'; exit 2 }
+if (-not ((Test-Path $fa) -and (Test-Path $col))) { Write-Error 'Compilez d abord : cargo build --release -p fa -p fa-collector -p fa-ui'; exit 2 }
 $dir = Join-Path $repo "measurements\collector\$Run"
 New-Item -ItemType Directory -Force $dir | Out-Null
 $task = 'FrameAutopsy Collector'

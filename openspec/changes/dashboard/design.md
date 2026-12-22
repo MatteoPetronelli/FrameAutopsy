@@ -59,6 +59,9 @@ preserved, output length at most 2W+2, monotonic x. Benchmark with 100k and 1M p
 and working set for each. Optimus risk: the window may wake the RTX 3060 and cost power and memory (unverified); measure
 which adapter is used and prefer the integrated one if it meets the budget.
 
+Measured: glow wins on every count (first frame 253 ms against 1 027, working set 132 MiB against 248) and loads the Intel
+driver only. The 60 MB target is not reachable with egui here: an empty window takes 125 MiB.
+
 **D-9 Accessibility.** Full keyboard navigation (tab order, arrow keys in lists and timeline, Enter to open, Esc to go
 back). Incident markers use shape and label, not only colour; severities carry text. Contrast checked by eye on both
 themes; egui's AccessKit support is used as available.

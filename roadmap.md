@@ -437,6 +437,8 @@ journal mappé en mémoire avec flush (dans ProgramData), `fa-watchdog` (il dét
 abandonné, sans handle de processus), annulation au démarrage, arrêt d'urgence par `RegisterHotKey`,
 modes proposer/confirmer/auto, journal des actions.
 
+**Ajouté au lot 9** : la vue des propositions dans `fa-ui` (file d'attente revue après le match), reportée du lot 9.
+
 **Invariants** : `TargetProcess` obligatoire ; droits minimaux ; vérification de l'identité de la cible (PID + heure de
 création) avant d'annuler ; modèle de menace mis à jour.
 
@@ -463,6 +465,8 @@ contrôle de comparabilité par paire (sondes, NVML), test exact par inversion d
 deux points de décision (8 et 12 paires, α = 0,025 chacun), IC par bootstrap à deux niveaux (10 000 tirages) avec
 sélection vectorisée (SIMD-03) et xoshiro256++ AVX2/AVX-512 (SIMD-04, ta machine a l'AVX-512), décision et phrase de
 rapport, désactivation après 12 paires sans preuve, validation Monte Carlo sur des blocs du Lab.
+
+**Ajouté au lot 9** : la vue des expériences dans `fa-ui` et leur export, reportés du lot 9.
 
 **Invariants** : la paire est l'unité statistique ; parité exacte des tirages (même graine, mêmes indices) ; une
 expérience ne démarre que sur ta demande explicite.

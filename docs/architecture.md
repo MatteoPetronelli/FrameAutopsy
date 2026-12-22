@@ -142,7 +142,9 @@ sequenceDiagram
   A->>M: seqlock write (live frametimes, probes, status)
   A-->>W: on trigger: snapshot −10 s…+2 s
   W->>W: features, cross-correlation, rules, attribution
-  W->>S: incident (MessagePack + zstd, Stream VByte timestamps)
+  W->>S: incident (MessagePack + zstd, plain delta timestamps)
+  A-->>W: frametime block (full, every 10 min, end of game)
+  W->>S: frametimes of the whole session
 ```
 
 Hot path = callback → ring → window → trigger: allocation-free, tested with the counting allocator. Diagnosis,
@@ -164,7 +166,7 @@ attribution and storage run on the worker and may allocate.
 | Collector CPU, 30-min game session | < 1 % of one logical CPU on average |
 | Collector private working set | < 50 MB |
 | In-game probe duty cycle | ≤ 0.01 % per CPU, only on CPUs without game hot threads |
-| UI first frame / working set | < 300 ms / < 60 MB |
+| UI first frame / working set | < 300 ms / < 60 MB (measured in lot 9: 253 ms warm, 132 MiB; an empty egui window already takes 125 MiB, `docs/decisions.md` section 5) |
 | Overlay update | ≤ 0.2 ms CPU at 10 Hz |
 | Store | 30 rolling days and 2 GB |
 | Symbol cache | 2 GB |

@@ -11,6 +11,18 @@ powershell -File scripts/gate.ps1   # headers, fmt, clippy -D warnings, test, gr
 ```
 Stop any running `fa-ui` / `fa-collector` before building: Windows locks running executables.
 
+## The window
+`fa-ui` reads what the collector recorded (sessions, incidents, health checks) and shows it live. It never writes, needs
+no admin rights and is not required while playing. Install: [`docs/install.md`](docs/install.md). Demonstration data:
+
+| Sessions | Session timeline |
+|---|---|
+| ![Sessions](docs/images/ui-sessions.png) | ![Timeline](docs/images/ui-session.png) |
+| **Incident** | **Live** |
+| ![Incident](docs/images/ui-incident.png) | ![Live](docs/images/ui-live.png) |
+
+The screenshots come from `cargo run -p fa-ui --example demo_store` and `--example screenshots`.
+
 ## Disk hygiene
 Dependencies are built without debug info (see `Cargo.toml`). Clean old build artifacts regularly:
 ```powershell
