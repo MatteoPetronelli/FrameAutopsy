@@ -123,10 +123,11 @@ in `docs/asm-unsafe-catalog.md`. ASM-07 dropped (lot 6: plain sweep beat `clflus
   to the stored records before the UI reads the store (today an older record is "illisible"); (2) the user's
   `store.db` still holds three records of the first lot 8 test in the old format: `fa uninstall --purge-data` (elevated)
   then `fa install` gives a clean store.
-- **User-run anti-cheat test of the in-game probes** (O4 in game, `probes=on` in `%ProgramData%\FrameAutopsy\config`):
-  not done. The lot 7 test ran the collector without any probe, so it proves nothing about them. Until it passes, no
-  agent turns `probes=on` on next to a game, and `compliance.toml` stays as it is.
-
+- **In-game probes (O4 in game, `probes=on` in `%ProgramData%\FrameAutopsy\config`): no dedicated anti-cheat test.**
+  User decision 2026-12-22: such a test is slow and only leaves a trace (it does not reduce the risk). The lot 7 test ran
+  no probe, so nothing has covered them yet. Plan: fold their check into a later in-game test of a feature (to choose with
+  the user when a lot needs one), then record it in `docs/compliance.md` and only then flip the default. Until then the
+  probes stay off by default and no agent turns `probes=on` on next to a game; do not re-raise the question before that.
 - Riot: the product is registered as a personal project on the Riot Developer Portal (`docs/compliance.md` 2.1); the
   user reports everything is confirmed, nothing in writing; the DevRel message was not sent. The technical question about
   ETW stack walks (O3) waits for lot 11. **Never write "approved by Riot"** anywhere.
