@@ -16,7 +16,7 @@ the newest record, whatever its class.
 - Fortnite switches more (median 754 per 10 ms against 419 on League of Legends) and loses less: its buffers probably fill
   before the second, hence smaller packets. This is a hypothesis.
 
-Not proven: that these packets cause the drops, and how much ETW loses by itself (the collector never read it).
+A synthetic packet reproduces the drop (group 1). Not proven: that it is the cause in real play, and how much ETW loses by itself (the collector never read it).
 
 ## Goals / Non-Goals
 
@@ -61,20 +61,23 @@ incident. It covers old records and needs no format change.
 - The stored session figures (stutter count, 1 % low) include these frames and are not recomputed: a session with at least
   one uncertain incident shows a warning next to them, with the number of uncertain incidents.
 
-**D-5 CPU: measure, then cut in this order**, stopping when the target is met:
-1. skip the thread lookup and CPU accounting of context switches while the probes are off (`probe_mask` is the only reader);
-2. the fixed cost of the loop: every 2 s it lists the processes, enumerates the windows twice and reloads the matrix. Two
-   status readings suggest about 0.6 % out of 2.5 %, a rough estimate to replace by a measurement;
-3. fix what the profile shows (candidates: SipHash in `ThreadMap`, two lookups per event, per-tracker update).
-Lot 10 will need the thread lookup during a game: its cost is measured with and without, so that lot 10 starts from a
-known number. If 1 % is still missed, the value is recalibrated by the user, not by us.
+**D-5 CPU: measured in group 1** (`docs/decisions.md` section 5). Our own work is about 50 ns per event, 0.2 % of a logical
+CPU at 39 000 events/s; the check every 2 s costs about 0.4 %, nearly all of it the process list (7.3 to 8.3 ms).
+1. The process list is read again only when a process started or stopped since the last check, or after 30 s; the windows
+   and the matrix (cheap) are still read every 2 s. Without observation there are no process events: the list is read
+   every 2 s as today.
+2. The thread attribution is **kept**: removing it saves 0.06 %, under the 5 % bar, and lot 10 needs it. Its known cost is
+   15 to 18 ns per context switch.
+3. About 1.9 % out of 2.5 % is not explained by our code. The hypothesis is the work of `ProcessTrace` itself, so the CPU
+   time of the ETW thread is published. The play session tells which part can still be cut.
+If 1 % is still missed, the value is recalibrated by the user, not by us.
 
 **D-6 Late consumer.** The longest wait of the callback shows it. If it exceeds 100 ms in real play, the slow work of the
 analysis loop (process and window lists, log writes) moves to another thread. Raising the thread priority is the last
 resort: it competes with the game.
 
 **D-7 Status slot.** All 16 words are used. The slot grows to 24 words with new ones for frame drops, ETW losses (events,
-buffers) and the longest wait. The layout `VERSION` goes up with it, so an old reader fails with `BadVersion`; `fa-ui`
+buffers), the longest wait and the CPU of the ETW thread. The layout `VERSION` goes up with it, so an old reader fails with `BadVersion`; `fa-ui`
 then says that the versions differ instead of "collector stopped".
 
 ## Risks / Trade-offs

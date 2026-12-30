@@ -24,9 +24,8 @@ in packets of tens of thousands, close to the size of the ring (`design.md`, Con
 - An incident whose long frame covers a hole in the kernel events is shown as uncertain in `fa-ui` and in the exports,
   and a session that contains some carries a warning on its stutter count and 1 % low.
   It is computed when reading, so it covers existing incidents, and nothing is deleted.
-- The per-event cost and the fixed cost of the loop are profiled, then reduced: first by not attributing context switches
-  to threads while the in-game probes are off (nothing else reads the result). The 1 % target is then met or recalibrated
-  with the user.
+- The per-event cost and the fixed cost of the loop are measured, then reduced: the process list is no longer read every
+  2 s when no process started or stopped. The 1 % target is then met or recalibrated with the user.
 
 ## Capabilities
 

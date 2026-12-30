@@ -4,9 +4,9 @@
 
 - [x] 1.1 Estimate from the store how many incidents cover a hole in the kernel events (`fa-ui` example `loss_scan`, read-only).
 - [x] 1.2 Measure the shape of the holes and the arrival of events (`fa-ui` example `hole_shape`, `fa collector status`); log it in `docs/decisions.md` section 5.
-- [ ] 1.3 Reproduce the drop with a synthetic one-second packet and a consumer that wakes every 20 ms; the test fails on the current code.
-- [ ] 1.4 Bench the cost per event of decode, ring, thread lookup and window update, and the fixed cost of the 2 s check; verify over 3 runs.
-- [ ] 1.5 Log the results in `docs/decisions.md` section 5, adjust this design if they contradict it, remove the two examples, run the gate.
+- [x] 1.3 Reproduce the drop with a synthetic one-second packet and a consumer that wakes every 20 ms; the test fails on the current code.
+- [x] 1.4 Bench the cost per event of decode, ring, thread lookup and window update, and the fixed cost of the 2 s check; verify over 3 runs.
+- [x] 1.5 Log the results in `docs/decisions.md` section 5, adjust this design if they contradict it, remove the throwaway examples, run the gate.
 
 ## 2. No false frame
 
@@ -18,15 +18,15 @@
 
 ## 3. Losses visible
 
-- [ ] 3.1 Read the ETW losses in the collector; grow the status slot, raise the layout version, show losses per class and the longest wait in `fa collector status`, `fa capture` and the live view; verify with tests, including a reader of the old layout.
+- [ ] 3.1 Read the ETW losses in the collector; grow the status slot, raise the layout version, show losses per class, the longest wait and the CPU of the ETW thread in `fa collector status`, `fa capture` and the live view; verify with tests, including a reader of the old layout.
 - [ ] 3.2 Add the hole detection to `fa-core`; verify with a false stutter built by removing events, a real one, and by mutation of the threshold.
 - [ ] 3.3 Show "mesure incertaine" in the session timeline, incident list, incident detail and exports, with a cue other than colour, and the warning on the figures of the session; verify with golden files and on the real store.
 - [ ] 3.4 Run the gate and verify it is green.
 
 ## 4. CPU cost
 
-- [ ] 4.1 Skip the thread attribution while the probes are off; verify that the probe CPU choice is unchanged when they are on, and log the cost with and without for lot 10.
-- [ ] 4.2 Apply the other cuts of D-5 one at a time, keeping only those that win at least 5 %; log each number.
+- [ ] 4.1 Read the process list only when a process started or stopped, or after 30 s (D-5); verify with tests that a game that starts, or whose window appears late, is still found.
+- [ ] 4.2 Measure the gain and log it; keep only a cut that wins at least 5 %.
 - [ ] 4.3 Run the gate and verify it is green.
 
 ## 5. Done criteria
