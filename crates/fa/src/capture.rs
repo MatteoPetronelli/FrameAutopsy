@@ -83,6 +83,7 @@ impl Pipes {
                 HotRecord::Present { .. } | HotRecord::DxgPresent { .. } => {
                     self.tally.present_events += 1
                 }
+                HotRecord::FramesLost => {}
             }
             if let Some(f) = self.extractor.push(&r) {
                 if self.tally.frames.len() < MAX_FRAMES {
@@ -157,6 +158,7 @@ fn run_inner(args: Args) -> io::Result<ExitCode> {
     let elapsed = start.elapsed();
     let losses = session.losses();
     let panics = session.handler_panics();
+    stats.stop_waiting();
     drop(session);
     pipes.drain();
     let s = stats.snapshot();

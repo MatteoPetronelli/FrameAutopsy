@@ -148,6 +148,8 @@ pub enum HotRecord {
         issuing_tid: u32,
         write: bool,
     },
+    /// Not an event: present events were dropped here, so no frame may be measured across this point.
+    FramesLost,
 }
 
 /// Rare events that carry a name: they go through their own, smaller ring.

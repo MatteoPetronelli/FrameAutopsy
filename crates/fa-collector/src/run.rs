@@ -116,6 +116,13 @@ impl Observer {
     }
 }
 
+impl Drop for Observer {
+    /// Runs before the session closes (the fields drop after this).
+    fn drop(&mut self) {
+        self.stats.stop_waiting();
+    }
+}
+
 struct Running {
     /// No running game forbids a baseline observer (the matrix, with the user's overrides).
     allowed: bool,

@@ -10,11 +10,11 @@
 
 ## 2. No false frame
 
-- [ ] 2.1 Wait on a full ring, bounded and stoppable (D-1); verify that the packet of 1.3 loses nothing, that a dead consumer costs one wait and does not block the shutdown, and that nothing is allocated.
-- [ ] 2.2 Count drops per class and the longest wait; verify with a stalled consumer.
-- [ ] 2.3 Push the `FramesLost` marker and reset the chains on it; verify that no frame spans the gap, and by mutation.
-- [ ] 2.4 Keep the latest timestamp when one goes backwards; verify that the following frame has the right length, and by mutation.
-- [ ] 2.5 Run the gate and verify it is green.
+- [x] 2.1 Wait on a full ring, bounded and stoppable (D-1); verify that the packet of 1.3 loses nothing, that a dead consumer costs one wait and does not block the shutdown, and that nothing is allocated.
+- [x] 2.2 Count drops per class and the longest wait; verify with a stalled consumer.
+- [x] 2.3 Push the `FramesLost` marker and reset the chains on it; verify that no frame spans the gap, and by mutation.
+- [x] 2.4 Keep the latest timestamp when one goes backwards; verify that the following frame has the right length, and by mutation.
+- [x] 2.5 Run the gate and verify it is green.
 
 ## 3. Losses visible
 
