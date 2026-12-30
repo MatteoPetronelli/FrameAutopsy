@@ -27,7 +27,7 @@ or the user's eyes and are ticked only after the user has done them.
 - [x] 3.2 Move `fr_num`, the health report types and the shared-memory name and status indices to `fa-core`, re-exported from their old paths; verify the health golden tests pass unchanged.
 - [x] 3.3 Add a source test that `fa-ui` opens no read-write SQLite connection and does not depend on `fa-probe` or `fa-collector`; verify by mutation. Verify the existing `OpenProcess` scan covers `fa-ui`.
 - [x] 3.4 Copy `fa-ui.exe` in `fa install`, and stop install and uninstall early while it is open, using the process list and no process handle; verify with a test.
-- [ ] 3.5 (user) Reinstall and record a new session of 100k+ frames; verify its frames are in the store and record the collector's CPU and memory in `docs/decisions.md` section 5.
+- [x] 3.5 (user) Reinstall and record a new session of 100k+ frames; verify its frames are in the store and record the collector's CPU and memory in `docs/decisions.md` section 5.
 - [x] 3.6 Run the gate and verify it is green.
 
 ## 4. Timeline first, then measure

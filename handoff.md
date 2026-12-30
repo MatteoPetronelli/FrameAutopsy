@@ -1,4 +1,4 @@
-# Handoff: session starter (written 2026-12-22, after lot 8)
+# Handoff: session starter (written 2026-12-30, after lot 9)
 
 This file starts a **new Claude Code session** on FrameAutopsy. The original brief of the project (vision, compliance
 constraints, asm leads) is kept aside in `handoff-origin.md`: read it only for context or scope doubts. Read `CLAUDE.md`
@@ -6,14 +6,32 @@ first (it is loaded automatically), then this file.
 
 The user speaks French (talk to them in French). Code, commits, OpenSpec artifacts and technical docs are in English.
 
-## Your task: lot 9 `dashboard`
+## Your task: lot 10 `cause-engine`
 
-The OpenSpec change exists: `openspec/changes/dashboard/`. Follow the working agreement: present the change in French,
-**wait for the user's validation**, create the branch `lot-9-dashboard`, go group by group on "go groupe N" (skill
-`openspec-batch-executor`). Group 1 starts with a measurement spike. Each group ends with the gate; each new `unsafe`
-block gets a French checkpoint. At the end: archive, fill `Purpose`, update `CLAUDE.md` and this file, retro, ask the
-user's go before the merge and push. **Before presenting the change, read it against the code as lot 8 did** (it found
-five gaps in the written plan: collector wiring, thread map, probe opt-in, CPU measurement, NVML).
+Scope and launch prompt: `roadmap.md`, "Lot 10". No OpenSpec change exists yet: create it (`openspec-propose`), read it
+against the code, present it in French and **wait for the user's validation**. Then branch `lot-10-cause-engine`, group 1 =
+measurement spike, each group ends with the gate, French checkpoint for each new `unsafe` block. At the end: archive, fill
+`Purpose`, update `CLAUDE.md` and this file, retro, ask for the user's go before the merge and push.
+
+**Settle first (proposed by Claude 2026-12-30, not yet answered by the user):** `Present` events share the hot SPSC ring
+with context switches, and 1.1 % of hot events were dropped over 3 h of play. A lost `Present` lengthens the next frame,
+so some recorded stutters may be false, and the cause rules would then explain noise. Count drops per class, then give
+`Present` its own ring (or drain faster), and only then judge causes on real incidents. The 1 % CPU target is also
+revisited in this lot (2.5 % measured with Fortnite).
+
+### What lot 9 `dashboard` delivered (archived `2026-12-30-dashboard`, spec `openspec/specs/dashboard/`)
+
+- `fa-ui` (`#![forbid(unsafe_code)]`, eframe 0.35, egui_plot 0.36, glow): sessions, zoomable timeline (min/max
+  decimation), incident detail, health reports, live view, Markdown and JSON export. Read-only, keyboard-usable, installed
+  by `fa install`, which refuses to run while the window is open. Newer egui needs Rust 1.95 (installed: 1.92).
+- `fa-core::series` (allocation-free frametime recorder), `frames` table in blocks of 10 minutes, `PRAGMA user_version` = 1.
+  Ending the collector by force loses the current block (10 min at most). Health report types and the status layout moved
+  to `fa-core`.
+- Real store of the user: 8.3 M frames and 10 625 incidents over 8 days, all blocks readable. Three Lab incidents
+  (#1 to #3) predate the lot 8 format change and stay unreadable: harmless.
+- Tools: `scripts/ui-timing.ps1` (first frame, memory), `cargo run -p fa-ui --example demo_store` and `screenshots`.
+  They open windows: check first that no game is running.
+- Not done: disk response time is not shown (its unit is unverified); no cause is shown (this lot).
 
 ### What lot 8 `incident-store` delivered (archived `2026-12-22-incident-store`, spec `openspec/specs/incident-store/`)
 
@@ -25,7 +43,6 @@ five gaps in the written plan: collector wiring, thread map, probe opt-in, CPU m
 - `fa-storage`: `%ProgramData%\FrameAutopsy\store.db` (tables `sessions`, `incidents`, `probes`, `health_checks`,
   `experiments`; the last three are empty so far), blobs = MessagePack + zstd, frame timestamps as plain deltas.
   Retention 30 days and 2 GB (db + WAL, incremental vacuum): the full 2 GB run kept 510 of 700 incidents under the cap.
-  There is **no format version**: a record written by an older build is reported "illisible" by `fa collector store`.
 - `fa-collector`: `analysis` (per tracked game: matrix games and `fa.exe` for the Lab), storage `worker`, `probes` thread.
   Status word 15 = stored (high 32 bits) and dropped (low 32). `config` options (admin file, rewritten by `fa install`):
   `probes=on`, `retention_days=N`, `store_cap_mb=N`. `fa collector store` lists summaries and incidents (works without
@@ -37,8 +54,7 @@ five gaps in the written plan: collector wiring, thread map, probe opt-in, CPU m
 - **In-game probes are off by default.** The lot 7 anti-cheat test ran no probe, so `O4` `allowed` does not cover them.
   A new user-run anti-cheat test with `probes=on` is still to do; until then never turn them on next to a game.
 - Not done: NVML in snapshots (moved to lot 10), the latency probe in game (only the frequency probe runs), the
-  process table is names and PIDs of the whole system at close. Reading `store.db` with the collector stopped (no `-wal`
-  or `-shm`) was not tested: lot 9 should check it.
+  process table is names and PIDs of the whole system at close.
 
 ### What lot 7 `collector-service` delivered (archived `2026-11-29-collector-service`, spec `openspec/specs/collector-ipc/`)
 
@@ -69,11 +85,11 @@ five gaps in the written plan: collector wiring, thread map, probe opt-in, CPU m
   PresentMon CSVs, Lab journals) is gitignored; `scripts/lab-verify.ps1` writes in `measurements/lab-runs/`. The old probe CSVs of lot 3 are
   in `docs/measurements/`.
 
-## Current state (lot 8 merged into `main` and pushed, 2026-12-22)
+## Current state (lot 9 finished on the local branch `lot-9-dashboard`, 2026-12-30)
 
-Lots 0 to 8 are done and archived under `openspec/changes/archive/`; the lot 8 branch (kept local) is merged into `main`
-(`fe59b06`) and `main` is pushed to `origin`. `openspec/specs/` holds 12 specs (the 11 earlier plus `incident-store`).
-`openspec/changes/` holds `dashboard`. The gate is green and includes Miri.
+The merge of lot 9 into `main` waits for the user's go (check `git log main`). Lots 0 to 9 are done and archived under `openspec/changes/archive/`; the lot 8 branch (kept local) is merged into `main`
+(`fe59b06`) and `main` is pushed to `origin`. `openspec/specs/` holds 13 specs (`dashboard` is the latest).
+`openspec/changes/` holds no active change. The gate is green and includes Miri.
 
 Crates: `fa-core` (matrix, `TargetProcess`, clock math), `fa-asm` (CPUID, TSC, frequency chain, pointer chase, bandwidth,
 FMA load), `fa-win` (clock, topology, pinning, timers, PDH, memory, process list, windows, power, console, **`etw`**:
@@ -119,10 +135,6 @@ in `docs/asm-unsafe-catalog.md`. ASM-07 dropped (lot 6: plain sweep beat `clflus
 
 ### Open items outside the code
 
-- **Decide at the start of lot 9** (proposed by Claude 2026-12-22, not yet answered by the user): (1) add a format version
-  to the stored records before the UI reads the store (today an older record is "illisible"); (2) the user's
-  `store.db` still holds three records of the first lot 8 test in the old format: `fa uninstall --purge-data` (elevated)
-  then `fa install` gives a clean store.
 - **In-game probes (O4 in game, `probes=on` in `%ProgramData%\FrameAutopsy\config`): no dedicated anti-cheat test.**
   User decision 2026-12-22: such a test is slow and only leaves a trace (it does not reduce the risk). The lot 7 test ran
   no probe, so nothing has covered them yet. Plan: fold their check into a later in-game test of a feature (to choose with
