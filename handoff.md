@@ -80,8 +80,8 @@ Archives in `openspec/changes/archive/`, specs in `openspec/specs/`, measurement
 
 Lots 0 to 9 are done and archived under `openspec/changes/archive/`. Lot 9 is merged into `main` and pushed to `origin`
 (`3118a18`). `openspec/specs/` holds 13 specs. The only active change is `capture-loss`, on `lot-10-capture-loss`. The
-full gate was green on 2026-12-30 before the archive of lot 9; since then only documents and the example `loss_scan`
-(clippy clean) were added. The lot 9 build of the collector is installed on the user's machine and keeps recording.
+full gate was green on 2026-12-30 after group 4 (373 tests). Until the user runs `fa install`, the lot 9 build of the
+collector stays installed and keeps recording.
 
 Crates: `fa-core` (matrix, `TargetProcess`, clock math), `fa-asm` (CPUID, TSC, frequency chain, pointer chase, bandwidth,
 FMA load), `fa-win` (clock, topology, pinning, timers, PDH, memory, process list, windows, power, console, **`etw`**:
