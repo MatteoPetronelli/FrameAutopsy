@@ -280,6 +280,24 @@ impl Matrix {
     }
 }
 
+/// Names of the matrix games that are running: by full image name, and Minecraft by window. `images` are the process
+/// image names; `windows` are `(owner image name, window class)` pairs of the visible top-level windows.
+pub fn running_games(
+    matrix: &Matrix,
+    images: &[String],
+    windows: &[(String, String)],
+) -> Vec<(GameId, String)> {
+    let mut ids = matrix.running_games(images);
+    for g in matrix.running_games_by_window(windows) {
+        if !ids.contains(&g) {
+            ids.push(g);
+        }
+    }
+    ids.into_iter()
+        .map(|g| (g, matrix.game(g).name.clone()))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

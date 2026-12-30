@@ -4,6 +4,8 @@
 //! gives the same information as Task Manager. No `OpenProcess`, no handle on any process, ever (enforced by the
 //! source test of `fa-core`, which scans this file too). Names are full image names (up to 259 characters).
 
+use fa_core::matrix::{running_games, GameId, Matrix};
+use std::collections::HashMap;
 use std::io;
 use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE};
 use windows_sys::Win32::System::Diagnostics::ToolHelp::{
@@ -24,6 +26,18 @@ impl Drop for Snapshot {
 fn name_from_wide(buf: &[u16]) -> String {
     let end = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
     String::from_utf16_lossy(&buf[..end])
+}
+
+/// The matrix games running on this machine, from the process list and the visible windows.
+pub fn games_running(matrix: &Matrix) -> io::Result<Vec<(GameId, String)>> {
+    let list = process_list()?;
+    let names: HashMap<u32, String> = list.iter().cloned().collect();
+    let images: Vec<String> = list.into_iter().map(|(_, n)| n).collect();
+    let wins: Vec<(String, String)> = crate::windows::visible_windows()
+        .into_iter()
+        .filter_map(|w| names.get(&w.pid).map(|n| (n.clone(), w.class)))
+        .collect();
+    Ok(running_games(matrix, &images, &wins))
 }
 
 /// `(pid, image name)` of every running process, in snapshot order (duplicates kept).
