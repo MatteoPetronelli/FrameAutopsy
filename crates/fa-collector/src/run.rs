@@ -24,7 +24,7 @@ use fa_storage::Retention;
 use fa_sync::layout::{FRAME_WORDS, PROBE_WORDS, STATUS_WORDS};
 use fa_sync::shared::Publisher;
 use fa_sync::spsc::{ring, Consumer};
-use fa_win::etw::Session;
+use fa_win::etw::{Losses, Session};
 use fa_win::pipe::{PipeError, PipeServer};
 use fa_win::{clock, console, procs, selfstat, windows};
 use std::hash::{BuildHasher, Hasher};
@@ -60,8 +60,10 @@ struct Counters {
 
 /// One ETW session and the rings behind it; dropping it stops the observation.
 struct Observer {
-    /// Held for its `Drop`: ends the ETW session.
-    _session: Session,
+    /// Its `Drop` ends the ETW session.
+    session: Session,
+    /// What ETW lost, refreshed with the 2 s check.
+    losses: Losses,
     hot: Consumer<HotRecord>,
     cold: Consumer<ColdRecord>,
     extractor: FrameExtractor,
@@ -86,7 +88,8 @@ impl Observer {
             clock::qpc_freq()
         };
         Ok(Self {
-            _session: session,
+            session,
+            losses: Losses::default(),
             hot,
             cold,
             extractor: FrameExtractor::new(hz.get()),
@@ -337,6 +340,7 @@ pub fn run(data: &Path) -> io::Result<()> {
     let mut dropped_jobs = 0u64;
     let mut lost_logged = 0u64;
     let mut overhead = Overhead::default();
+    let mut etw_overhead = Overhead::default();
     let mut last_own = long_ago();
 
     while !console::ctrl_c_requested() {
@@ -364,6 +368,11 @@ pub fn run(data: &Path) -> io::Result<()> {
                 log.lock()
                     .unwrap()
                     .line("observation stopped: a running game forbids a baseline item");
+            }
+            if let Some(o) = &mut observer {
+                if let Ok(l) = o.session.losses() {
+                    o.losses = l;
+                }
             }
             probing = games
                 .as_ref()
@@ -463,6 +472,9 @@ pub fn run(data: &Path) -> io::Result<()> {
             if let Ok(u) = selfstat::own_usage() {
                 overhead.sample(u.cpu_100ns, u.private_bytes);
             }
+            if let Some(o) = &observer {
+                etw_overhead.sample(o.stats.snapshot().cpu_100ns, 0);
+            }
         }
         if last_pub.elapsed() >= Duration::from_millis(100) {
             last_pub = Instant::now();
@@ -480,6 +492,11 @@ pub fn run(data: &Path) -> io::Result<()> {
                 let s = o.stats.snapshot();
                 w[HOT_DROPPED] = s.hot_dropped;
                 w[COLD_DROPPED] = s.cold_dropped;
+                w[FRAMES_DROPPED] = s.frames_dropped;
+                w[LONGEST_WAIT_US] = s.longest_wait_us;
+                w[ETW_EVENTS_LOST] = u64::from(o.losses.events_lost);
+                w[ETW_BUFFERS_LOST] = u64::from(o.losses.log_buffers_lost)
+                    + u64::from(o.losses.realtime_buffers_lost);
                 w[EVENTS] = s.events;
                 w[TSC] = u64::from(o.tsc);
                 w[OBSERVING] = 1;
@@ -492,6 +509,7 @@ pub fn run(data: &Path) -> io::Result<()> {
             w[CMD_OK] = counters.cmd_ok.load(Ordering::Relaxed);
             w[CMD_REJECTED] = counters.cmd_rejected.load(Ordering::Relaxed);
             w[CPU_PERMILLE] = overhead.cpu_permille();
+            w[ETW_CPU_PERMILLE] = etw_overhead.cpu_permille();
             w[PRIVATE_KIB] = overhead.private_kib();
             w[PRIVATE_PEAK_KIB] = overhead.peak_kib();
             w[BASELINE_OK] = u64::from(baseline_ok);

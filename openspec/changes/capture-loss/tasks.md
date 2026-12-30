@@ -18,10 +18,10 @@
 
 ## 3. Losses visible
 
-- [ ] 3.1 Read the ETW losses in the collector; grow the status slot, raise the layout version, show losses per class, the longest wait and the CPU of the ETW thread in `fa collector status`, `fa capture` and the live view; verify with tests, including a reader of the old layout.
-- [ ] 3.2 Add the hole detection to `fa-core`; verify with a false stutter built by removing events, a real one, and by mutation of the threshold.
-- [ ] 3.3 Show "mesure incertaine" in the session timeline, incident list, incident detail and exports, with a cue other than colour, and the warning on the figures of the session; verify with golden files and on the real store.
-- [ ] 3.4 Run the gate and verify it is green.
+- [x] 3.1 Read the ETW losses in the collector; grow the status slot, raise the layout version, show losses per class, the longest wait and the CPU of the ETW thread in `fa collector status`, `fa capture` and the live view; verify with tests, including a reader of the old layout.
+- [x] 3.2 Add the hole detection to `fa-core`; verify with a false stutter built by removing events, a real one, and by mutation of the threshold.
+- [x] 3.3 Show "mesure incertaine" in the session timeline, incident list, incident detail and exports, with a cue other than colour, and the warning on the figures of the session; verify with golden files and on the real store.
+- [x] 3.4 Run the gate and verify it is green.
 
 ## 4. CPU cost
 

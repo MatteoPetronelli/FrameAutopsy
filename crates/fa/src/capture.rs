@@ -179,8 +179,13 @@ fn run_inner(args: Args) -> io::Result<ExitCode> {
         (l.events_lost, l.log_buffers_lost, l.realtime_buffers_lost)
     });
     println!(
-        "Pertes : file chaude {}, file froide {} ; ETW : événements {el}, tampons {lb} + {rb} ; paniques du gestionnaire {panics}.",
-        s.hot_dropped, s.cold_dropped
+        "Pertes : images {}, activité du noyau {}, file froide {} ; ETW : événements {el}, tampons {lb} + {rb} ; paniques du gestionnaire {panics}. \
+         Plus longue attente de l'analyse : {} ms ; temps processeur du thread ETW : {} ms.",
+        s.frames_dropped,
+        s.hot_dropped,
+        s.cold_dropped,
+        s.longest_wait_us.div_ceil(1000),
+        s.cpu_100ns / 10_000
     );
     let t = &pipes.tally;
     println!(

@@ -15,6 +15,9 @@ use std::time::{Duration, Instant};
 /// Longest wait on a full ring before a record is dropped (calibrate). ETW holds about 8 MiB of events meanwhile.
 pub const MAX_WAIT: Duration = Duration::from_millis(500);
 
+/// Events between two readings of the CPU time of the thread.
+const CPU_EVERY: u64 = 1 << 14;
+
 /// A snapshot of the counters. Shown by `fa capture`; a rising `*_dropped` means the consumer is too slow.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Stats {
@@ -31,6 +34,8 @@ pub struct Stats {
     pub frames_dropped: u64,
     /// Longest wait on a full ring: how late the analysis thread was.
     pub longest_wait_us: u64,
+    /// CPU time of the ETW thread so far, 100 ns units: its own work, decoding and pushing.
+    pub cpu_100ns: u64,
 }
 
 /// The live counters, readable from any thread while the callback updates them.
@@ -46,6 +51,7 @@ pub struct SharedStats {
     cold_dropped: AtomicU64,
     frames_dropped: AtomicU64,
     longest_wait_us: AtomicU64,
+    cpu_100ns: AtomicU64,
     stopping: AtomicBool,
 }
 
@@ -73,6 +79,7 @@ impl SharedStats {
             cold_dropped: g(&self.cold_dropped),
             frames_dropped: g(&self.frames_dropped),
             longest_wait_us: g(&self.longest_wait_us),
+            cpu_100ns: g(&self.cpu_100ns),
         }
     }
 }
@@ -140,6 +147,11 @@ impl Capture {
     pub fn on_event(&mut self, view: &EventView<'_>) {
         let s = &*self.stats;
         bump(&s.events);
+        if s.events.load(Ordering::Relaxed).is_multiple_of(CPU_EVERY) {
+            if let Ok(t) = fa_win::selfstat::own_thread_cpu() {
+                s.cpu_100ns.store(t, Ordering::Relaxed);
+            }
+        }
         match decode(view) {
             Decoded::Hot(r) => {
                 bump(&s.hot);

@@ -245,9 +245,14 @@ fn top(points: &[[f64; 2]]) -> f64 {
     points.iter().map(|p| p[1]).fold(0.0, f64::max).max(1e-3) * 1.15
 }
 
-/// Incident markers: a diamond and the number, so they do not rely on their colour. An unreadable one is a cross.
+/// Incident markers: a shape and the number, so they do not rely on their colour. Diamond, cross when unreadable, plus
+/// when the measurement is uncertain.
 pub fn marker_look(m: &Marker) -> (MarkerShape, String) {
     match m.worst_ms {
+        Some(_) if m.uncertain => (
+            MarkerShape::Plus,
+            format!("incident {} (mesure incertaine)", m.id),
+        ),
         Some(_) => (MarkerShape::Diamond, format!("incident {}", m.id)),
         None => (MarkerShape::Cross, format!("incident {} (illisible)", m.id)),
     }
@@ -481,6 +486,9 @@ impl App {
                 ui.add_space(8.0);
             }
         });
+        if let Some(w) = t.view.warning() {
+            ui.label(w);
+        }
         if t.view.unreadable > 0 {
             ui.label(format!(
                 "{} bloc(s) de frametimes illisible(s) : la courbe a des trous.",
@@ -514,6 +522,7 @@ impl App {
                         None => "illisible (autre format)".into(),
                     });
                     ui.label(format!("{} pic(s)", m.spikes));
+                    ui.label(if m.uncertain { "mesure incertaine" } else { "" });
                     ui.end_row();
                 }
             });
@@ -547,6 +556,9 @@ impl App {
             v.spikes,
             power(&v.context.power)
         ));
+        if v.uncertain {
+            ui.label(crate::data::UNCERTAIN);
+        }
         ui.label("Cause : le diagnostic automatique n'existe pas encore.");
         egui::ScrollArea::vertical()
             .auto_shrink(false)
@@ -636,6 +648,10 @@ impl App {
     fn live_ui(&mut self, ui: &mut Ui) {
         ui.ctx().request_repaint_after(LIVE_EVERY);
         let Some(live) = self.live.read(unix_ms()) else {
+            if self.live.other_version {
+                ui.label("Versions différentes : cette fenêtre et le collecteur ne viennent pas de la même version. Relancez « fa install ».");
+                return;
+            }
             ui.label("Collecteur arrêté : pas de données en direct. Les sessions enregistrées restent consultables.");
             return;
         };
@@ -651,6 +667,14 @@ impl App {
             "Coût du collecteur : {} % d'un processeur logique, {} Mio",
             fr_num(w[status::CPU_PERMILLE] as f64 / 10.0, 1),
             w[status::PRIVATE_KIB] / 1024
+        ));
+        ui.label(format!(
+            "Pertes : images {} ; activité du noyau {} ; dans ETW {} événement(s) et {} tampon(s) ; plus longue attente {} ms",
+            w[status::FRAMES_DROPPED],
+            w[status::HOT_DROPPED],
+            w[status::ETW_EVENTS_LOST],
+            w[status::ETW_BUFFERS_LOST],
+            w[status::LONGEST_WAIT_US].div_ceil(1000),
         ));
         if live.games.is_empty() {
             ui.label("Aucune image affichée pour l'instant.");
@@ -836,7 +860,7 @@ fn timeline_ui(ui: &mut Ui, t: &mut Timeline) {
             t.range = moved(t.range, full, 1.0 / zoom, x, 0.0);
         }
     }
-    ui.label("Glisser pour se déplacer, Ctrl + molette pour zoomer. Losange : incident ; croix : incident illisible.");
+    ui.label("Glisser pour se déplacer, Ctrl + molette pour zoomer. Losange : incident ; plus : mesure incertaine ; croix : incident illisible.");
     if !t.view.probes.is_empty() {
         probes_ui(ui, &t.view.probes, t.range, true);
     }

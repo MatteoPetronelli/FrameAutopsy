@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Uncertain incidents
-An incident whose long frame covers a hole in the recorded kernel activity SHALL be shown as uncertain. It SHALL stay stored, listed and counted. A hole is a 10 ms slice with under 5 % of the incident's median context switches (calibrate).
+An incident whose long frame (the one that opened it, or its longest one) covers a hole in the recorded kernel activity SHALL be shown as uncertain. It SHALL stay stored, listed and counted. A hole is a 10 ms slice with under 5 % of the incident's median context switches (calibrate).
 
 #### Scenario: Hole under the long frame
 - **WHEN** a slice at least half covered by the long frame is a hole

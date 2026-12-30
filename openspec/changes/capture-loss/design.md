@@ -53,7 +53,9 @@ timestamp and still makes no frame from the earlier one.
 **D-4 Uncertain incidents are computed, not stored.** `fa-core` gets a pure function on the stored 10 ms slices: uncertain
 when a slice at least half covered by the long frame has fewer than 5 % (calibrate) of the median context switches of the
 incident. It covers old records and needs no format change.
-- Threshold: going from 5 % to 20 % barely changes League of Legends (139 to 145) and VALORANT (138 to 147) but takes
+- The long frame is the one that opened the incident or the longest one, which the views show as "pire image". On the real
+  store the second rule adds many incidents, because the longest frame of the 12 s window is often another one.
+- Threshold (measured on the opening frame only): going from 5 % to 20 % barely changes League of Legends (139 to 145) and VALORANT (138 to 147) but takes
   Fortnite from 24 to 144, so a higher value would label incidents that are probably real. It is checked against a false
   stutter built on purpose (events removed from a clean stream) and a real one.
 - Limits, stated in the UI text: a real system-wide freeze looks the same, and a frame under about 20 ms may cover no full
