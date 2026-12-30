@@ -132,7 +132,8 @@ Full rules: `.claude/rules/unsafe-asm.md`, loaded when a file of an unsafe crate
 The user runs the `dynamic-orchestrator` mod: per-prompt model/effort routing and three agent roles. The mod only
 *advises* delegation; **in this project delegation is a rule**.
 - `dynamic-orchestrator:searcher` (haiku, read-only): any search or file read beyond ~30 lines. Launch several in
-  parallel, one precise question each, ask for `file:line` facts and no prose; put the graphify rule in the prompt.
+  parallel, one precise question each, ask for `file:line` facts and no prose. It has no shell, so it cannot run `graphify`: run
+  `graphify query` yourself first and put the files and lines it returns in the prompt.
 - `dynamic-orchestrator:executor` (sonnet): independent, well-specified edits (exact files, the change, the check to
   run), several in parallel when they touch different files.
 - `dynamic-orchestrator:thinker` (opus, no edits): design trade-offs when offered in a `plan` turn; in a `code` turn the
@@ -164,6 +165,6 @@ The user runs the `dynamic-orchestrator` mod: per-prompt model/effort routing an
 ## graphify
 Local knowledge graph in `graphify-out/` (gitignored), rebuilt by the gate and by the git hooks after each commit.
 - Run `graphify query "<question>"` before your first grep, search or source read for a codebase question, and put this rule
-  in every subagent prompt that explores code. `graphify path "<A>" "<B>"` gives relationships, `graphify explain "<concept>"`
+  in the prompt of every subagent that has a shell (`executor`; for `searcher`, see its line above). `graphify path "<A>" "<B>"` gives relationships, `graphify explain "<concept>"`
   a focused concept. Then read raw files only for the lines the graph or an earlier read located.
 - `graphify-out/GRAPH_REPORT.md` only for a broad architecture review, or when these commands do not surface enough.
