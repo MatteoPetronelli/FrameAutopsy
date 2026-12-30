@@ -18,32 +18,17 @@ the `dynamic-orchestrator` roles stays a rule; no deny rule on skill or environm
 time); a confirmation on `git push` only when it forces. Miri in parallel was dropped: the step takes 12 s with a warm build.
 French checkpoints follow the catalog ids (asm, protocols, new kinds of `unsafe`), not every routine FFI block.
 
-### Step 2: critical review of the change `capture-loss`
+### Step 2: critical review of the change `capture-loss` (reviewed 2026-12-30, plan validation pending)
 
-`openspec/changes/capture-loss/` (proposal, design, tasks, 3 spec deltas; valid with `--strict`). **The user has not
-validated the plan yet**: they asked for this review first. Read it against the code, look for gaps and for improvements
-worth integrating, present them in French, integrate the accepted ones (`openspec-update-change`), then ask for the
-validation. Only task 1.1 is done.
-
-Why it exists: `Present` events share the hot ring with context switches, and 4 970 365 of 438 M hot events (1.1 %) were
-dropped over 3 h. A lost `Present` lengthens the next frame, so a stutter may be false. `loss_scan` (`fa-ui` example,
-read-only, throwaway) found 301 of 10 622 incidents over an event hole: Fortnite 0.3 %, LoL 15.8 %, VALORANT 14.5 %. This
-is an estimate, not proof. The collector also uses 2.5 % of a logical CPU for a 1 % target.
-
-Points the author is least sure of:
-
-- the cause of the overflow is unknown (burst or late consumer), and the losses inside ETW were never read by the collector;
-- why LoL and VALORANT are hit far more than Fortnite is unexplained, and may point to another cause than the ring;
-- D-2 (merge by timestamp) assumes each ring is nearly sorted, which is not verified across CPUs;
-- D-3 resets every swap chain on one lost frame event: is that too broad?
-- D-4: the 5 % threshold is a guess, and "uncertain" was not checked against a known false stutter (the Lab could make one);
-- D-5: cutting the thread lookup saves CPU now, but lot 10 needs it to name who took the CPU;
-- the status slot has no free word, so its layout changes: check that an old `fa-ui` or `fa` fails cleanly;
-- the user is asked for two play sessions (about 40 min, then 1 h): could one be enough?
+The review was presented and the user accepted its 8 points; proposal, design, tasks and specs are updated. **The user has
+not validated the updated plan yet**: ask before any code. What changed: the likely cause is ETW delivering one-second
+packets (measured, not proven), so the callback waits on a full ring instead of a third ring (kept as the fallback); a
+marker in the stream breaks the frame chain; backwards timestamps are fixed; one play session instead of two.
+Tasks 1.1 and 1.2 are done; `loss_scan` and `hole_shape` are throwaway examples of `fa-ui`, removed in 1.5.
 
 ### Step 3: carry out `capture-loss`
 
-On "go groupe N", skill `openspec-batch-executor`. Group 1 is the measurement; tasks 1.4 and 5.1 are played by the user.
+On "go groupe N", skill `openspec-batch-executor`. Group 1 is the measurement; task 5.1 is played by the user.
 Each group ends with the gate; each new `unsafe` block gets a French checkpoint. At the end: archive, update `CLAUDE.md`
 and this file, retro, ask for the user's go before the merge and push.
 

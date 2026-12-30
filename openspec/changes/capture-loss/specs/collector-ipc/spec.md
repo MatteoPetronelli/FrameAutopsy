@@ -11,3 +11,7 @@ working set (calibrate), measured by itself and shown in the dashboard.
 #### Scenario: Cost per event known
 - **WHEN** the collector is measured during real play
 - **THEN** the CPU average, the event rate and the cost per event are logged together, so that two builds can be compared on different scenes
+
+#### Scenario: Reader of another version
+- **WHEN** a reader built for another status layout opens the shared memory
+- **THEN** it refuses to read it and says that the versions differ, instead of reporting a stopped collector

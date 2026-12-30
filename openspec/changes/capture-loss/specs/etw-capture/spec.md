@@ -11,19 +11,34 @@ Events and buffers lost by ETW, and records dropped by each transport ring, SHAL
 - **WHEN** frame records and kernel activity records are dropped
 - **THEN** the two counts are reported separately
 
+#### Scenario: Late consumer visible
+- **WHEN** the ETW callback had to wait for the consumer
+- **THEN** the longest wait is shown by `fa capture` and `fa collector status`
+
 ## ADDED Requirements
 
-### Requirement: Frame events isolated
-Frame events SHALL use a transport that kernel activity cannot fill. A known loss of a frame event SHALL never produce a measured frame that spans the loss.
+### Requirement: Bounded wait on a full ring
+When a transport ring is full, the ETW callback SHALL wait for the consumer up to 500 ms (calibrate) before it drops a record. The wait SHALL NOT allocate and SHALL NOT block the shutdown.
 
-#### Scenario: Flood of context switches
-- **WHEN** kernel events overflow their own transport during rendering
-- **THEN** no frame event is lost and the frametimes are the same as without the flood
+#### Scenario: One-second packet
+- **WHEN** ETW delivers at once more events than a ring holds and the consumer keeps draining
+- **THEN** no record is dropped and the order of the records is unchanged
 
-#### Scenario: Frame event lost
+#### Scenario: Consumer stopped
+- **WHEN** the consumer no longer drains
+- **THEN** the callback waits once, then drops and counts records without waiting until a push succeeds
+
+#### Scenario: Shutdown during a wait
+- **WHEN** the session is stopped while the callback waits
+- **THEN** the wait ends at once and the session closes
+
+### Requirement: No frame across a known loss
+A frame event dropped by the transport SHALL never produce a measured frame that spans the loss.
+
+#### Scenario: Frame event dropped
 - **WHEN** a frame event is dropped by the transport
-- **THEN** the next frame starts a new chain, and no frametime and no stutter is recorded across the gap
+- **THEN** a marker takes its place in the stream, the next frame of every swap chain starts a new chain, and no frametime and no stutter is recorded across the gap
 
-#### Scenario: Order kept
-- **WHEN** frame and kernel records with interleaved timestamps are drained
-- **THEN** each frame is processed after the kernel records that precede it, without allocation
+#### Scenario: Timestamp going backwards
+- **WHEN** a frame event carries an earlier timestamp than the previous one of its swap chain
+- **THEN** it produces no frame, and the next frame is measured from the latest timestamp seen

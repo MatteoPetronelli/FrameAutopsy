@@ -14,3 +14,7 @@ An incident whose long frame covers a hole in the recorded kernel activity SHALL
 #### Scenario: Incident recorded before this change
 - **WHEN** an incident stored by an earlier build is read
 - **THEN** the same rule applies, without any change to the stored record
+
+#### Scenario: Session with uncertain incidents
+- **WHEN** a session contains at least one uncertain incident
+- **THEN** its view and its export warn, next to the stutter count and the 1 % low, that these figures may include false frames, with the number of uncertain incidents

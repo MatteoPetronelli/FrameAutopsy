@@ -4,55 +4,86 @@
 
 The ETW callback decodes each event and pushes it to one of two rings of 65 536 slots: hot (`Present`, DPC/ISR, context
 switch, disk) and cold (process, thread, image). The analysis thread drains both, then sleeps 20 ms. A full ring drops
-the newest record, whatever its class. At the measured average (438 M events in 11 325 s, 39 000/s) the ring holds more than one second, so
-losses come from bursts or from a late consumer. **Which one is not known**: group 1 measures it.
+the newest record, whatever its class.
+
+**Likely cause of the overflow: packet delivery** (2026-12-30, `docs/decisions.md` section 5).
+- The session leaves `FlushTimer` at 0, which means 1 second for a real-time session, and ETW delivers events when a buffer
+  is flushed, not when it is written (Microsoft documentation).
+- Live, with no play session, the event counter stays still for 0.5 to 1 s, then jumps by 20 000 to 45 000 in about 100 ms.
+  In play (39 000 events/s on average) a one-second packet is close to the 65 536 slots, delivered faster than a consumer
+  that wakes every 20 ms can drain it.
+- In the store, holes on League of Legends and VALORANT often start about 1, 2 or 3 s apart.
+- Fortnite switches more (median 754 per 10 ms against 419 on League of Legends) and loses less: its buffers probably fill
+  before the second, hence smaller packets. This is a hypothesis.
+
+Not proven: that these packets cause the drops, and how much ETW loses by itself (the collector never read it).
 
 ## Goals / Non-Goals
 
-**Goals:** no frame event lost to kernel traffic; every loss counted and visible; doubtful incidents recognisable; lower
-CPU cost without losing data.
+**Goals:** no frame event dropped in normal play; every loss counted and visible; no frame measured across a known drop;
+doubtful incidents recognisable; lower CPU cost without losing data.
 
-**Non-Goals:** proving which old incidents are false; recovering lost events; diagnosing causes.
+**Non-Goals:** proving which old incidents are false; recovering lost events; diagnosing causes; surviving an analysis
+thread blocked for longer than the reserve of ETW.
 
 ## Decisions
 
-**D-1 A third ring for frame events** (`Present`, `DxgPresent`), 8 192 slots: several seconds even at 1 000 FPS.
-Alternatives: a larger shared ring (only moves the limit and costs cache), dropping the oldest record (the producer would
-have to touch the consumer index of an SPSC ring), reserving slots of the hot ring for frames (custom ring logic to
-re-verify under Miri). Memory cost: under 1 MiB.
+**D-1 Wait instead of dropping.** On a full ring the callback sleeps 1 ms and retries, up to 500 ms (calibrate). Meanwhile
+ETW stores new events in its buffers (up to 64 of 128 KiB, 8 MiB). Order is preserved, nothing is copied, no memory is added.
+- After a timeout the record is dropped, and the following ones are dropped without waiting until a push succeeds: a dead
+  consumer costs one wait, not one per event.
+- A stop flag ends the wait at once. It is set before the session is closed, because closing waits for the callback.
+- The blocked thread is our own ETW consumer thread, never a game or a provider.
 
-**D-2 Merge by timestamp when draining.** The trigger copies the last 10 s of kernel activity, so a frame must be
-processed after the events that precede it. The consumer keeps one pending frame record and handles it before the first
-hot record with a later timestamp. When the hot ring is empty, pending frames are handled. No allocation.
+Rejected for now: a third ring for frame events merged by timestamp. It protects frames even when kernel events overflow,
+but needs a merge, relies on an order ETW does not guarantee, and leaves the kernel activity with holes. **It is the
+fallback** if real play still drops frame events. A larger ring only moves the limit; a shorter flush only shrinks packets.
 
-**D-3 A known loss breaks the frame chain.** When the frame ring drops, the frame extractor forgets its previous
-`Present` for every swap chain: the next frame starts a chain instead of spanning the gap. A gap of the session timeline
-is honest, a 200 ms frame that never existed is not. Loss inside ETW has no per-event position: it is counted only.
+**D-2 A dropped frame event leaves a marker in the stream.** The producer knows the class of what it drops. After dropping a
+frame event it pushes a `FramesLost` record before the next record that fits. The extractor then forgets the previous
+present of every swap chain, which costs one frame per chain: the lost event may belong to any of them. A counter alone
+would not say where to cut. A gap in the timeline is honest, a 200 ms frame that never existed is not.
+Losses inside ETW are counted only. ETW can announce them with `RT_LostEvent`, but whether it gives a usable position is
+unverified: look at it only if real play shows such losses.
+
+**D-3 Timestamps that go backwards.** `ProcessTrace` tries to deliver in order and does not guarantee it. Today an earlier
+timestamp replaces the reference of the swap chain, so the next frame is too long. The extractor keeps the latest
+timestamp and still makes no frame from the earlier one.
 
 **D-4 Uncertain incidents are computed, not stored.** `fa-core` gets a pure function on the stored 10 ms slices: uncertain
 when a slice at least half covered by the long frame has fewer than 5 % (calibrate) of the median context switches of the
-incident. It covers old records and needs no format change. Limits, stated in the UI text: a real system-wide freeze looks
-the same, and a frame under about 20 ms may cover no full slice. The wording is therefore "mesure incertaine", never "faux".
+incident. It covers old records and needs no format change.
+- Threshold: going from 5 % to 20 % barely changes League of Legends (139 to 145) and VALORANT (138 to 147) but takes
+  Fortnite from 24 to 144, so a higher value would label incidents that are probably real. It is checked against a false
+  stutter built on purpose (events removed from a clean stream) and a real one.
+- Limits, stated in the UI text: a real system-wide freeze looks the same, and a frame under about 20 ms may cover no full
+  slice. The wording is therefore "mesure incertaine", never "faux".
+- The stored session figures (stutter count, 1 % low) include these frames and are not recomputed: a session with at least
+  one uncertain incident shows a warning next to them, with the number of uncertain incidents.
 
 **D-5 CPU: measure, then cut in this order**, stopping when the target is met:
 1. skip the thread lookup and CPU accounting of context switches while the probes are off (`probe_mask` is the only reader);
-2. fix what the profile shows (candidates: SipHash in `ThreadMap`, two lookups per event, per-tracker update);
-3. longer sleep between drains, only if the rings keep a margin of 4x over the largest burst seen.
+2. the fixed cost of the loop: every 2 s it lists the processes, enumerates the windows twice and reloads the matrix. Two
+   status readings suggest about 0.6 % out of 2.5 %, a rough estimate to replace by a measurement;
+3. fix what the profile shows (candidates: SipHash in `ThreadMap`, two lookups per event, per-tracker update).
 Lot 10 will need the thread lookup during a game: its cost is measured with and without, so that lot 10 starts from a
 known number. If 1 % is still missed, the value is recalibrated by the user, not by us.
 
-**D-6 Late consumer.** If group 1 shows long pauses of the analysis thread, the slow work found in its loop (process and
-window lists every 2 s, log writes) moves to another thread. Raising the thread priority is the last resort: it competes
-with the game.
+**D-6 Late consumer.** The longest wait of the callback shows it. If it exceeds 100 ms in real play, the slow work of the
+analysis loop (process and window lists, log writes) moves to another thread. Raising the thread priority is the last
+resort: it competes with the game.
 
-**D-7 Status slot.** All 16 words are used. The slot grows to 24 words with new ones for frame drops, ETW losses, the
-fullest ring level and the longest pause. The layout check already refuses a mismatched reader.
+**D-7 Status slot.** All 16 words are used. The slot grows to 24 words with new ones for frame drops, ETW losses (events,
+buffers) and the longest wait. The layout `VERSION` goes up with it, so an old reader fails with `BadVersion`; `fa-ui`
+then says that the versions differ instead of "collector stopped".
 
 ## Risks / Trade-offs
 
-- [Frame and kernel order wrong after the merge] -> property test: any interleaving gives the same result as one sorted stream.
-- [Bursts seen only in real games] -> the user plays with an instrumented collector; a synthetic flood reproduces it in tests.
-- [CPU numbers vary with the scene] -> compare cost per event, not only the percentage; same game, alternating builds.
+- [The wait fills the ETW buffers, which then lose events of every class] -> ETW losses are read and shown; fallback of D-1.
+- [The wait blocks the shutdown] -> bounded, plus the stop flag; test with a consumer that never drains.
+- [The wait hides a slow consumer] -> the longest wait is published.
+- [The packet hypothesis is wrong] -> a synthetic packet reproduces the drop first; the play session confirms or refutes.
+- [CPU numbers vary with the scene] -> compare cost per event, not only the percentage.
 - [Uncertain flag hides real freezes] -> incidents stay listed and counted, only labelled.
 
 ## Migration Plan
@@ -61,4 +92,4 @@ fullest ring level and the longest pause. The layout check already refuses a mis
 
 ## Open Questions
 
-- Cause of the overflow (burst or late consumer), and share of losses inside ETW: group 1.
+- Share of losses inside ETW, and whether the wait is enough on League of Legends and VALORANT: task 5.1.
