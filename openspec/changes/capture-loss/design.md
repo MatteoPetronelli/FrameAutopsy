@@ -67,7 +67,8 @@ incident. It covers old records and needs no format change.
 CPU at 39 000 events/s; the check every 2 s costs about 0.4 %, nearly all of it the process list (7.3 to 8.3 ms).
 1. The process list is read again only when a process started or stopped since the last check, or after 30 s; the windows
    and the matrix (cheap) are still read every 2 s. Without observation there are no process events: the list is read
-   every 2 s as today.
+   every 2 s as today. A change of the ETW loss counters also forces a read. A game that starts is seen up to about one
+   second later than before, because its process event travels in an ETW packet.
 2. The thread attribution is **kept**: removing it saves 0.06 %, under the 5 % bar, and lot 10 needs it. Its known cost is
    15 to 18 ns per context switch.
 3. About 1.9 % out of 2.5 % is not explained by our code. The hypothesis is the work of `ProcessTrace` itself, so the CPU

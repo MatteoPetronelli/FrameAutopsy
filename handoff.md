@@ -1,4 +1,4 @@
-# Handoff: session starter (written 2026-12-30, after lot 9, before `capture-loss`)
+# Handoff: session starter (updated 2026-12-30, during `capture-loss`)
 
 This file starts a **new Claude Code session** on FrameAutopsy. The original brief of the project (vision, compliance
 constraints, asm leads) is kept aside in `handoff-origin.md`: read it only for context or scope doubts. Read `CLAUDE.md`
@@ -18,19 +18,23 @@ the `dynamic-orchestrator` roles stays a rule; no deny rule on skill or environm
 time); a confirmation on `git push` only when it forces. Miri in parallel was dropped: the step takes 12 s with a warm build.
 French checkpoints follow the catalog ids (asm, protocols, new kinds of `unsafe`), not every routine FFI block.
 
-### Step 2: critical review of the change `capture-loss` (reviewed 2026-12-30, plan validation pending)
+### Step 2: critical review of `capture-loss` (done 2026-12-30)
 
-The review was presented and the user accepted its 8 points; proposal, design, tasks and specs are updated. **The user has
-not validated the updated plan yet**: ask before any code. What changed: the likely cause is ETW delivering one-second
-packets (measured, not proven), so the callback waits on a full ring instead of a third ring (kept as the fallback); a
-marker in the stream breaks the frame chain; backwards timestamps are fixed; one play session instead of two.
-Tasks 1.1 and 1.2 are done; `loss_scan` and `hole_shape` are throwaway examples of `fa-ui`, removed in 1.5.
+The user accepted the 8 points and validated the plan, then launched groups 1 to 5.
 
-### Step 3: carry out `capture-loss`
+### Step 3: `capture-loss`, groups 1 to 4 done, group 5 waits for the user's play session
 
-On "go groupe N", skill `openspec-batch-executor`. Group 1 is the measurement; task 5.1 is played by the user.
-Each group ends with the gate; each new `unsafe` block gets a French checkpoint. At the end: archive, update `CLAUDE.md`
-and this file, retro, ask for the user's go before the merge and push.
+- Done, gate green after each group: the ETW callback waits on a full ring (500 ms at most), a `FramesLost` marker breaks
+  the frame chains, backwards timestamps are fixed, losses per class and the CPU of the ETW thread are in the status slot
+  (24 words, layout version 2), uncertain incidents are labelled, the process list is read only when it may have changed.
+- **Next: task 5.1 (user)**: `fa install` from an elevated terminal, then 20 min of League of Legends or VALORANT and
+  30 min of Fortnite. Log `fa collector status` every minute meanwhile (no admin needed): the CPU is a 30-min average.
+- Then 5.2 to 5.5: compare with the reference in `docs/decisions.md` section 5 (1.1 % of hot events dropped, CPU 2.5 %,
+  uncertain incidents LoL 355/880, VALORANT 305/953, Fortnite 89/8 780), archive, update `CLAUDE.md` and this file, retro,
+  ask for the user's go before the merge and push.
+- Known: about 1.9 % of the 2.5 % CPU is not explained by our code; `ETW thread` in the status tells how much is
+  `ProcessTrace`. Not tested: the wiring that needs a real ETW session (stop flag on close, `processes_changed`).
+- Tos-guard on 2026-12-30: PASS (O1, O2, O4, O5 unchanged, no new source, no new handle, probes still off).
 
 ### After that: lot 10 `cause-engine`
 

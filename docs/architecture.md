@@ -136,7 +136,7 @@ sequenceDiagram
   participant M as Shared memory
   K->>CB: EVENT_RECORD* (TSC timestamp)
   CB->>CB: decode borrowed view → Copy event (0 alloc)
-  CB->>Q: push (drop + count if full)
+  CB->>Q: push (full: wait up to 500 ms, then drop + count)
   A->>Q: pop
   A->>A: update 10 s window, frames, trigger
   A->>M: seqlock write (live frametimes, probes, status)
@@ -149,6 +149,12 @@ sequenceDiagram
 
 Hot path = callback → ring → window → trigger: allocation-free, tested with the counting allocator. Diagnosis,
 attribution and storage run on the worker and may allocate.
+
+**Losses.** ETW flushes its buffers at least once a second, so events arrive in packets that can exceed the ring (65 536
+records). On a full ring the callback waits for the analysis thread while ETW buffers the following events (up to 8 MiB).
+Past the limit a record is dropped and counted by class. A dropped present event leaves a marker, and no frame is measured
+across it. Losses inside ETW are counted only. The status slot (24 words, layout version 2) shows all of them, the longest
+wait and the CPU of the ETW thread. Reading an incident, `fa_core::hole` flags a long frame that covers lost events.
 
 ## 5. Timebase
 

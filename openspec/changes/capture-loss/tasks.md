@@ -25,9 +25,9 @@
 
 ## 4. CPU cost
 
-- [ ] 4.1 Read the process list only when a process started or stopped, or after 30 s (D-5); verify with tests that a game that starts, or whose window appears late, is still found.
-- [ ] 4.2 Measure the gain and log it; keep only a cut that wins at least 5 %.
-- [ ] 4.3 Run the gate and verify it is green.
+- [x] 4.1 Read the process list only when a process started or stopped, or after 30 s (D-5); verify with tests that a game that starts, or whose window appears late, is still found.
+- [x] 4.2 Measure the gain and log it; keep only a cut that wins at least 5 %.
+- [x] 4.3 Run the gate and verify it is green.
 
 ## 5. Done criteria
 

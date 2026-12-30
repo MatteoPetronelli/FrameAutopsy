@@ -583,7 +583,15 @@ A comparison on the same synthetic stream SHALL show 0 allocations per event and
 `ferrisetw`; otherwise the crate is adopted for the non-hot providers.
 
 #### Requirement: Loss accounting
-Lost ETW buffers/events and transport drops SHALL be counted and shown.
+Events and buffers lost by ETW, and records dropped by each transport ring, SHALL be counted separately and shown, with
+the longest wait of the callback.
+
+#### Requirement: Bounded wait on a full ring
+When a transport ring is full, the ETW callback SHALL wait for the consumer up to 500 ms (calibrate) before it drops a
+record. The wait SHALL NOT allocate and SHALL NOT block the shutdown (change `capture-loss`).
+
+#### Requirement: No frame across a known loss
+A frame event dropped by the transport SHALL never produce a measured frame that spans the loss (change `capture-loss`).
 
 #### Requirement: Frametime extraction and parity
 Present events SHALL be turned into frame records (present start, displayed time, frametime, present mode) per process
@@ -610,11 +618,11 @@ Move events from the ETW callback thread to the analysis thread without blocking
 #### Requirement: SPSC ring
 `fa-sync` SHALL provide a single-producer single-consumer ring: power-of-two capacity, `T: Copy`, cache-line-padded
 head and tail, Acquire/Release ordering, `MaybeUninit<T>` slots. `push` SHALL never block: when full it returns an error
-and increments a drop counter.
+and increments a drop counter. Waiting is the choice of the caller.
 
 ##### Scenario: Consumer stalls
 - **WHEN** the consumer stops reading and the ring fills
-- **THEN** the ETW callback keeps returning immediately and the drop counter grows
+- **THEN** `push` returns at once with an error and the counter of refused values grows
 
 #### Requirement: Verified under Miri
 A two-thread stress test SHALL pass under Miri.
@@ -755,6 +763,11 @@ bounded ring (const generics, RiftMind style). No raw continuous kernel trace SH
 #### Requirement: Stutter trigger
 A frame SHALL trigger an incident when its frametime exceeds 2× the rolling median of the last second AND the median
 + 4 ms (calibrate). Incidents closer than 1 s SHALL coalesce.
+
+#### Requirement: Uncertain incidents
+An incident whose long frame (the one that opened it, or its longest one) covers a 10 ms slice with under 5 % of the
+incident's median context switches (calibrate) SHALL be shown as uncertain, and stay stored, listed and counted (change
+`capture-loss`).
 
 #### Requirement: Snapshot content
 An incident SHALL hold the window from −10 s to +2 s: frames, event series, probe samples, a process table (names and

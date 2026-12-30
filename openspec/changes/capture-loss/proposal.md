@@ -38,6 +38,7 @@ None.
 - `etw-capture`: loss accounting per class, bounded wait on a full ring, no frame across a known loss.
 - `collector-ipc`: losses in the status, CPU budget measured on real play.
 - `incident-store`: uncertain incidents.
+- `lockfree-transport`: `push` still never blocks; the ETW callback, its caller, now may.
 
 ## Impact
 
