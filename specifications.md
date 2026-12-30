@@ -183,13 +183,17 @@ session and is recorded.
 - **THEN** the `fa-sync` tests pass, with iteration counts reduced under `cfg(miri)`
 
 #### Requirement: Explanation checkpoint
-Each change that adds or modifies an `unsafe` or asm block SHALL include, in its `tasks.md`, a checkpoint where the
-block is explained to the user in French (what it does, why it is sound, what would break it). The block is merged only
+Each change that adds an asm block, a lock-free or cross-process protocol or a new kind of `unsafe` (one per catalog id), or
+changes the invariant of one already explained, SHALL include, in its `tasks.md`, a checkpoint where the block is explained to the user in French (what it does, why it is sound, what would break it). The block is merged only
 after the user confirms understanding.
 
 ##### Scenario: Checkpoint in tasks
-- **WHEN** a change adds or modifies an `unsafe` or asm block
+- **WHEN** a change adds an asm block, a protocol or a new kind of `unsafe`, or changes an explained invariant
 - **THEN** its `tasks.md` has a checkpoint explaining the block to the user in French, and the block is merged only after the user confirms understanding
+
+##### Scenario: Routine FFI wrapper
+- **WHEN** a change adds an FFI wrapper of a kind already explained
+- **THEN** its `// SAFETY:` comment is enough, and no checkpoint is required
 
 ---
 

@@ -126,7 +126,7 @@ runtime dispatch, never as the only path.
 
 ## 7. Explanation checkpoint template
 
-For each new block (asm or unsafe), in French, before merge:
+For each asm block, protocol and new kind of unsafe (one per catalog id), in French, before merge:
 
 1. **Ce que ça fait** — instruction by instruction for asm, operation by operation for unsafe.
 2. **Pourquoi c'est correct** — the invariant from the `// SAFETY:` comment, and who guarantees it.

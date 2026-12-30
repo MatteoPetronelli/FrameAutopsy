@@ -16,8 +16,7 @@ them yet. Finish a step and get the user's answer before starting the next one.
 `CLAUDE.md` and this file were trimmed, the unsafe rules moved to `.claude/rules/unsafe-asm.md`. User decisions: delegation to
 the `dynamic-orchestrator` roles stays a rule; no deny rule on skill or environment files (the way of working evolves all the
 time); a confirmation on `git push` only when it forces. Miri in parallel was dropped: the step takes 12 s with a warm build.
-Open question for the user: is the French checkpoint due for each unsafe block (`CLAUDE.md`), or for each asm block and each
-new kind of unsafe (their answer of 2026-11-21)? Until they answer, `CLAUDE.md` applies.
+French checkpoints follow the catalog ids (asm, protocols, new kinds of `unsafe`), not every routine FFI block.
 
 ### Step 2: critical review of the change `capture-loss`
 

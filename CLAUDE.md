@@ -88,9 +88,11 @@ Full rules: `.claude/rules/unsafe-asm.md`, loaded when a file of an unsafe crate
   an uppercase `// SAFETY:` stating the invariant.
 - **Earn its place**: catalog line *before* the code; a kernel that wins < 5 % on the target machine is deleted, the
   reference ships.
-- **Explanation checkpoint**: each new unsafe/asm block is explained to the user in French (what it does, why it is
+- **Explanation checkpoint** (user decision 2026-11-21): each asm block, each lock-free or cross-process protocol, and each new kind of `unsafe`
+  (one per catalog id), and any change to the invariant of one already explained, is explained to the user in French (what it does, why it is
   sound, what breaks it, how it is verified; template in catalog §7), written in `docs/checkpoints/lot-<N>.md` (one
   `## <catalog id>` section; French is the exception to "docs in English") at the end of the group that adds it.
+  Routine FFI wrappers of a kind already explained need only their `// SAFETY:`; explain them if asked, and when in doubt write one.
   Checkpoints do not block the next group; the user answers "compris <id>" (or "compris" for all pending) and the file
   records the date. **No merge into `main` while a checkpoint is pending.**
 
