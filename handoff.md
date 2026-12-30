@@ -13,7 +13,7 @@ against the code, present it in French and **wait for the user's validation**. T
 measurement spike, each group ends with the gate, French checkpoint for each new `unsafe` block. At the end: archive, fill
 `Purpose`, update `CLAUDE.md` and this file, retro, ask for the user's go before the merge and push.
 
-**Settle first (proposed by Claude 2026-12-30, not yet answered by the user):** `Present` events share the hot SPSC ring
+**Settle first (approved by the user 2026-12-30, change `openspec/changes/capture-loss/`, branch `lot-10-capture-loss`, waits for the validation of the plan):** `Present` events share the hot SPSC ring
 with context switches, and 1.1 % of hot events were dropped over 3 h of play. A lost `Present` lengthens the next frame,
 so some recorded stutters may be false, and the cause rules would then explain noise. Count drops per class, then give
 `Present` its own ring (or drain faster), and only then judge causes on real incidents. The 1 % CPU target is also

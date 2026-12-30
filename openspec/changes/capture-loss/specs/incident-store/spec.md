@@ -1,0 +1,16 @@
+## ADDED Requirements
+
+### Requirement: Uncertain incidents
+An incident whose long frame covers a hole in the recorded kernel activity SHALL be shown as uncertain. It SHALL stay stored, listed and counted. A hole is a 10 ms slice with under 5 % of the incident's median context switches (calibrate).
+
+#### Scenario: Hole under the long frame
+- **WHEN** a slice at least half covered by the long frame is a hole
+- **THEN** the views and the exports label the incident "mesure incertaine", with a cue other than colour
+
+#### Scenario: Hole elsewhere
+- **WHEN** the only holes are outside the long frame
+- **THEN** the incident is not labelled
+
+#### Scenario: Incident recorded before this change
+- **WHEN** an incident stored by an earlier build is read
+- **THEN** the same rule applies, without any change to the stored record
