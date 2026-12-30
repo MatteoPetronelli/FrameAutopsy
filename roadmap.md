@@ -34,7 +34,7 @@ change OpenSpec** (`openspec/changes/<change-id>/`), archivée quand le lot est 
   (`cargo bench -p fa-asm --bench <module>_vs_<reference>`) et colle le résultat dans `docs/asm-unsafe-catalog.md`.
 - **Checkpoint d'explication** : chaque nouveau bloc `unsafe` ou asm est expliqué en français (ce qu'il fait, pourquoi
   il est correct, ce qui le casserait). Il n'est fusionné qu'après ton « compris ».
-- Skills à charger : `rust-cargo` et `ponytail` toujours. Ajouter `frameautopsy-invariants` (créé au lot 0) et
+- Skills à charger : `rust-cargo` et `ponytail` toujours. La règle `.claude/rules/unsafe-asm.md` se charge seule ; ajouter
   `frameautopsy-tos-guard` (créé au lot 1) dès qu'ils existent. Ajouter `threat-modeling` pour les lots 7 et 12, et
   `mutation-verified-testing` pour les tests de garde (matrice, `TargetProcess`, seuils).
 - Les valeurs marquées « (calibrate) » dans les spécifications sont des points de départ : le lot qui les recalibre

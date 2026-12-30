@@ -58,6 +58,14 @@
       "PowerShell(openspec instructions:*)",
       "PowerShell(openspec doctor:*)"
     ],
+    "ask": [
+      "Bash(git push *--force*)",
+      "Bash(git push * -f)",
+      "Bash(git push * -f *)",
+      "PowerShell(git push *--force*)",
+      "PowerShell(git push * -f)",
+      "PowerShell(git push * -f *)"
+    ],
     "deny": [
       "Read(./.env)",
       "Read(./.env.*)",

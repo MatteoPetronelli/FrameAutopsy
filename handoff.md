@@ -11,27 +11,13 @@ The user speaks French (talk to them in French). Code, commits, OpenSpec artifac
 Stay on the local branch `lot-10-capture-loss` (never pushed): it holds this file and the change. `main` does not have
 them yet. Finish a step and get the user's answer before starting the next one.
 
-### Step 1: review the agent environment against the Claude Opus 5.6 documentation
+### Step 1: review the agent environment (done 2026-12-30)
 
-Goal: find what to improve in `CLAUDE.md` and the rest of the environment, now that Opus 5.6 is the main model.
-
-- **Read the official documentation first, never answer from memory.** Models and prompting: the `claude-platform` docs
-  tools (`search_docs`, `get_doc`) or the skill `claude-api`. Claude Code (memory files, settings, hooks, skills,
-  subagents): `code.claude.com/docs`, through the `claude-code-guide` or `web-fetch` agent. Cite the page behind each
-  recommendation; say so when a page is missing or does not mention Opus 5.6.
-- Then audit: `CLAUDE.md` (project, 18 KB, loaded in every session), `~/.claude/CLAUDE.md`, `.claude/settings.json` and
-  `settings.local.json`, `.claude/hooks`, `.claude/skills`, `scripts/`, `.orchestrator-rules.json`, this file (18 KB).
-  Look for: text that is stale, duplicated or contradictory, rules the documentation advises against for this model, and
-  history that belongs in `docs/`.
-- Leads already seen, to check rather than trust: the "Status" paragraph of `CLAUDE.md` retells every lot, as this file
-  does; its "Commands" section says there is no active change; `CLAUDE.md` makes delegation to subagents a rule while the
-  Claude Code harness tells the model to spawn agents only on request; `.claude/settings.json.graphify-bak` is a leftover
-  to look at; the graphify MCP server of the `dynamic-orchestrator` plugin fails to connect (the `graphify` CLI works).
-- Two fixes proposed in the lot 9 retro, not answered yet: `scripts/ui-timing.ps1` refuses to run next to a game; Miri
-  runs in parallel in `scripts/gate.ps1` (a temporary script did it in about 38 s).
-- **Propose, do not apply**: a short list in French, ranked by benefit, each with its reason, its source and its risk.
-  Apply only what the user accepts. Never weaken the hard rules (game boundary, unsafe policy, spec first, publishing), a
-  checkpoint or the gate. Do not edit OpenSpec-generated files, vendored skills or decisions D1 to D12.
+`CLAUDE.md` and this file were trimmed, the unsafe rules moved to `.claude/rules/unsafe-asm.md`. User decisions: delegation to
+the `dynamic-orchestrator` roles stays a rule; no deny rule on skill or environment files (the way of working evolves all the
+time); a confirmation on `git push` only when it forces. Miri in parallel was dropped: the step takes 12 s with a warm build.
+Open question for the user: is the French checkpoint due for each unsafe block (`CLAUDE.md`), or for each asm block and each
+new kind of unsafe (their answer of 2026-11-21)? Until they answer, `CLAUDE.md` applies.
 
 ### Step 2: critical review of the change `capture-loss`
 
@@ -78,52 +64,21 @@ wait for the validation. The 1 % CPU target is revisited with the numbers of `ca
 - Real store of the user: 8.3 M frames and 10 625 incidents over 8 days, all blocks readable. Three Lab incidents
   (#1 to #3) predate the lot 8 format change and stay unreadable: harmless.
 - Tools: `scripts/ui-timing.ps1` (first frame, memory), `cargo run -p fa-ui --example demo_store` and `screenshots`.
-  They open windows: **check first that no game is running** (in lot 9 about forty windows opened during a match).
+  `ui-timing.ps1` and `screenshots` open windows: they refuse to run next to a game (in lot 9 about forty windows opened
+  during a match).
 - Not done: disk response time is not shown (its unit is unverified); no cause is shown (lot 10).
 
-### What lot 8 `incident-store` delivered (archived `2026-12-22-incident-store`, spec `openspec/specs/incident-store/`)
+### Earlier lots
 
-- `fa-core`: `window` (ring, 10 ms event buckets, trigger 2 x median and median + 4 ms, 1 s coalescing, snapshot pool of
-  4 slots: -10 s copied at trigger, +2 s appended at close; pool exhausted = drop and count), `summary` (10-minute
-  accumulator, 0.1 ms histogram), `probe_plan` (CPU loads from context switches, eligible CPUs, duty cap). All proven
-  allocation-free with the counting allocator; trigger terms verified by mutation.
-- `fa-capture`: thread start/end/rundown decoded for any class version, `ThreadMap` (5 000+ threads on the target).
-- `fa-storage`: `%ProgramData%\FrameAutopsy\store.db` (tables `sessions`, `incidents`, `probes`, `health_checks`,
-  `experiments`; the last three are empty so far), blobs = MessagePack + zstd, frame timestamps as plain deltas.
-  Retention 30 days and 2 GB (db + WAL, incremental vacuum): the full 2 GB run kept 510 of 700 incidents under the cap.
-- `fa-collector`: `analysis` (per tracked game: matrix games and `fa.exe` for the Lab), storage `worker`, `probes` thread.
-  Status word 15 = stored (high 32 bits) and dropped (low 32). `config` options (admin file, rewritten by `fa install`):
-  `probes=on`, `retention_days=N`, `store_cap_mb=N`. `fa collector store` lists summaries and incidents (works without
-  admin while the collector runs). `scripts/store-verify.ps1 <run>` (elevated) is the end-to-end check.
-- Measured on the installed collector with the Lab (`docs/decisions.md` section 5): 3 stalls gave 3 to 4 incidents, none
-  lost, 20 to 26 KB each; own CPU 1.2 to 1.3 % with storage and probes; probe duty 0.00982 % of sampling time (cap 0.01 %);
-  every event class is kept (context switches are 94 % of the events and three quarters of the CPU cost); the 1 % CPU
-  target stays open and is revisited in lot 10.
-- **In-game probes are off by default.** The lot 7 anti-cheat test ran no probe, so `O4` `allowed` does not cover them.
-  A new user-run anti-cheat test with `probes=on` is still to do; until then never turn them on next to a game.
-- Not done: NVML in snapshots (moved to lot 10), the latency probe in game (only the frequency probe runs), the
-  process table is names and PIDs of the whole system at close.
+Archives in `openspec/changes/archive/`, specs in `openspec/specs/`, measurements in `docs/decisions.md` section 5 and
+`docs/architecture.md` section 9. Still useful every day:
 
-### What lot 7 `collector-service` delivered (archived `2026-11-29-collector-service`, spec `openspec/specs/collector-ipc/`)
-
-- `fa-collector` (`#![forbid(unsafe_code)]`, GUI subsystem, headless): installed by `fa install` (elevated) in
-  `%ProgramFiles%\FrameAutopsy`, scheduled task "FrameAutopsy Collector" (logon trigger, highest privileges), state in
-  `%ProgramData%\FrameAutopsy` (SYSTEM and Administrators full, Users read and execute), log `logs\collector.log`.
-  `fa uninstall [--purge-data]`. Docs: `docs/install.md`. `fa collector status`, `scripts/install-verify.ps1`.
-- Shared memory `Global\FrameAutopsy.Shm` (status, probes, frames slots), seqlock SYNC-02, pipe `FrameAutopsy.Cmd`
-  (whitelist, collector-issued ids only). Only `GetStatus` has an effect before lot 12.
-- Anti-cheat test of lot 7: O1 O2 O4 O5 `allowed` for the 5 games (personal-use results, never an approval by Riot).
-- Frictions: the seqlock stress test used to fail 12 % of runs (it read the region before the first write; fixed in
-  lot 8); elevated scripts need ASCII only; Italian-localised Windows (parse `whoami` by CSV).
-
-### Lessons of lot 5 (still useful)
-
-- The timer wake-up lateness measured on this machine is p50 about 0.5 ms, p99 1.3 to 3.3 ms, up to 4.6 ms: a
-  sleep-paced loop at 144 FPS (6.9 ms) jitters by up to half a frame. Pace with the swap chain and finish the wait on a
-  TSC deadline; size injected stalls well above the loop's own jitter and record that jitter in each scenario.
-- The machine is an **Optimus laptop** (RTX 3060 Laptop + Intel UHD). Which GPU the Lab window presents on is
-  unverified: record the adapter in the journal header. Opera presents in "Hardware Composed: Independent Flip", Chrome
-  in "Composed: Flip" (PresentMon 2.6.0 CSV).
+- `config` options of the collector (admin file, rewritten by `fa install`): `probes=on`, `retention_days=N`,
+  `store_cap_mb=N`. `fa collector store` lists summaries and incidents, `fa collector status` reads the shared memory.
+  Status word 15 = stored (high 32 bits) and dropped (low 32).
+- End-to-end checks: `scripts/store-verify.ps1 <run>` and `scripts/install-verify.ps1` (elevated; ASCII only).
+- Not done: NVML in snapshots (moved to lot 10), the latency probe in game (only the frequency probe runs); the process
+  table is the names and PIDs of the whole system at close.
 - `fa capture --seconds N --frames-csv FILE` and `fa capture compare OURS.csv PRESENTMON.csv` exist: use them to
   verify the Lab's stalls and to replay the parity on the Lab loop. PresentMon console:
   `"/c/Program Files/Intel/PresentMon/PresentMonConsoleApplication/PresentMon-2.6.0-x64.exe" --process_name <exe> --output_file D:/... --timed 20 --terminate_after_timed --stop_existing_session`
@@ -147,41 +102,6 @@ report, baseline), **`fa-capture`** (event view, decoders, hot and cold records,
 map, process table; no unsafe), **`fa lab`** (Lab loop, injectors, scenarios, journal; `fa-win` gained `render` and `labsys`), `fa` (CLI: `fa check`, `fa clock`, `fa probe freq|wake|domain|curve|bw`, `fa windows`,
 **`fa capture`**, **`fa capture compare`**). `fa capture` and the ETW examples of `fa-win` need an ELEVATED terminal.
 
-### Earn-its-place so far
-
-ASM-02 (frequency chain) asm kept. ASM-01 (TSC reads), ASM-03 (pointer chase), ASM-04 (bandwidth), ASM-06 (FMA load)
-tied with the Rust/intrinsics reference: the reference ships and the asm was deleted. **SYNC-01 (SPSC ring) beat `rtrb`**
-(throughput +23 % to +71 % over 3 runs, latency a tie): `fa-sync::spsc` ships. WIN-01 (ETW consumer) was not compared with
-`ferrisetw` (user decision: its TDH schemas make a synthetic comparison meaningless): hand-written consumer kept, recorded
-in `docs/asm-unsafe-catalog.md`. ASM-07 dropped (lot 6: plain sweep beat `clflush`); WIN-05 and WIN-12 kept. SYNC-02 and WIN-04 kept (lot 7, compris). SIMD-01 dropped (lot 8: no stage written, the delta-of-delta saved 3 % of real records). Nothing pending.
-
-### Facts measured on the target machine (i5-11400H, Windows 11 build 26300, AC power, performance mode)
-
-- 6 cores / 12 threads, one LLC, no hybrid cores, AVX2 + AVX-512, no WAITPKG, no MWAITX. TSC invariant, 2 688 000 000 Hz
-  (CPUID `0x15`), 4.6 ppm above QPC; the 10 s TSC/QPC criterion is 100 us (45 us measured).
-- Single-core clock about 4.2 to 4.5 GHz on AC (3.4 on battery); all-core FMA load holds about 4.09 GHz on AC, 2.49 on battery.
-- **SMT bias**: the frequency probe reads about 9 % low when the SMT sibling of its core is busy. Load other physical
-  cores only. SMT siblings are adjacent logical CPUs (2-3, 4-5, ...).
-- Timer wake-up (`CREATE_WAITABLE_TIMER_HIGH_RESOLUTION`, 1 ms): p50 about 0.5 ms, p99 1.3 to 3.3 ms, up to 4.6 ms.
-- Memory: 2 x 16 GiB DDR4-3200 (51.2 GB/s dual channel). Read 32 to 45 GB/s, write 26 to 35, copy 26 to 38 (+-10 %).
-  Latency L1 1.25 ns, L2 4.4 ns, RAM about 110 ns. Effective last-level capacity with 4 KiB pages looks like 3 to 4 MiB
-  although the topology says 12 MiB (cause not established): size cache-thrash buffers well above 12 MiB.
-- Large pages are refused by the system and rejected as a decision: 4 KiB pages everywhere.
-- Minecraft Java is detected by a visible window of class `GLFW30` owned by `java.exe`/`javaw.exe`; IntelliJ is
-  `idea64.exe`/`SunAwtFrame`, VS Code is `Code.exe`.
-- HWiNFO crashes on launch here (kernel driver); the frequency probe agrees with PDH within 0.2 %.
-- ETW (lot 5): non-zero kernel addresses reach an admin session without `SeDebugPrivilege`; one private system-logger
-  session takes the kernel flags and the manifest providers (DXGI, DxgKrnl with an event-id filter, Kernel-Process).
-  PerfInfo opcodes: 67 ISR, 68 DPC, 69 TimerDPC. The context switch (Thread class, op 36, version 5) has no TDH schema:
-  only its first four fields are decoded. About 40 000 context switches and 50 000 events per second in normal use.
-  Delivery is batched (median delay 300 to 570 ms, up to about 1 s); timestamps are raw TSC and never negative against
-  `fa_asm::tsc::now()`. The rundown at start and stop emits about 45 000 records at once (cold ring: 65 536 slots).
-- Frametime parity with PresentMon 2.6.0: Opera 1 037 of 1 037 frames within 0.1 ms, Chrome 738 of 747 (the 9
-  differences are PresentMon rows out of order).
-- **Not verified**: hard page fault events in the capture (no decoder yet; the Lab's `page-fault-storm` raises its own counter by 16 M in 10 s), frames of
-  OpenGL/Vulkan apps (Minecraft Java) through DxgKrnl `Present_Info`, displayed time and present mode (not computed by
-  us), thread to process attribution for context switches (needs a thread map; open for lots 7 and 8).
-
 ### Open items outside the code
 
 - **In-game probes (O4 in game, `probes=on` in `%ProgramData%\FrameAutopsy\config`): no dedicated anti-cheat test.**
@@ -196,31 +116,11 @@ in `docs/asm-unsafe-catalog.md`. ASM-07 dropped (lot 6: plain sweep beat `clflus
   beyond the Anti-cheating Agreement and the EULA.
 - The baseline observers are `allowed` on all 5 games after the lot 7 anti-cheat test (run by the user). `fa capture` refuses to start during a matrix game unless `--allow-game`; never run it near a game yourself.
 
-## Standing rules (full text in `CLAUDE.md`)
-
-- Talk to the user in French. Explain what you do and why, briefly; explain low-level reasoning (unsafe, asm); give options
-  with a recommendation, not a survey. Do not re-litigate decisions already made (`docs/decisions.md`). Say plainly when
-  a lead is risky, a gain uncertain or a fact unverified, and never claim a result you did not measure.
-- Never infer a game rule from memory. A `gray` or `unverified` item is not implemented: ask the user. Only the user runs
-  anti-cheat tests. No handle on any game process (`OpenProcess` only through `fa-win::process::open_target`, which does
-  not exist before lot 12; a source test scans every crate).
-- `unsafe` only in `fa-asm`, `fa-win`, `fa-sync`; every unsafe block has an uppercase `// SAFETY:` and a single unsafe
-  operation. Every new unsafe or asm block gets a French explanation checkpoint in
-  `docs/checkpoints/lot-<N>.md`; it does not block the next group; merge only once every checkpoint is "compris".
-- Fast tools: `scripts/check.ps1 -Crate <c>` (inner loop), `scripts/mutate.ps1` (mutants, auto-restored); elevated
-  scripts write `measurements/<topic>/<run>/summary.txt`, read it instead of asking for a paste.
-- Earn its place: catalog line first, then reference, parity test, recorded comparison, runtime fallback; a win under 5 %
-  is a tie and the reference ships.
-- The GitHub repo is public. `profile.md` and `RIOT_DEVREL_MESSAGE.md` are gitignored and never committed.
-- Conventional Commits; end commit messages with the attribution line given in the session. **Chain commands with `&&`,
-  never `;`** when a gate must pass before a commit.
-- Publishing: lot branches stay local; merge into `main` only after the user's go, then push `main`.
-- Anything that needs administrator rights (ETW, `fa capture`, the Lab, install) is run by the user in their elevated
-  terminal; give them the exact command and ask them to paste the output. Do not tick a task that needs their run before
-  they have done it.
-
 ## Practical notes (learned the hard way)
 
+- **Chain commands with `&&`, never `;`** when a gate must pass before a commit. `RIOT_DEVREL_MESSAGE.md` is gitignored like
+  `profile.md` and never committed. **Never write "approved by Riot"** anywhere.
+- Anything that needs administrator rights is run by the user; do not tick a task that needs their run before they did it.
 - The Bash tool breaks on long heredocs that contain quotes, apostrophes or backslashes (it also eats backslashes inside
   Rust string literals). For anything non-trivial use the Write tool, or a Python script file, and check the result with
   `cargo`. Python edit scripts must preserve the file's line endings (many files are CRLF on disk): the `sub()` helper

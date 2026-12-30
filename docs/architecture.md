@@ -200,3 +200,36 @@ Intel Core i5-11400H (Tiger Lake-H, 6 cores / 12 threads, one LLC, no hybrid cor
 WAITPKG absent (to confirm by CPUID), MWAITX absent (AMD only); 2 × 16 GB DDR4-3200; NVIDIA RTX 3060 Laptop + Intel UHD
 (Optimus); Windows 11 26H2 (build 26300). Every asm module must win **on this machine**; paths it cannot exercise
 (hybrid, dual-CCD, WAITPKG, MWAITX) are either tested with synthetic fixtures or not built.
+
+### Facts measured on the target machine (i5-11400H, Windows 11 build 26300, AC power, performance mode)
+
+- 6 cores / 12 threads, one LLC, no hybrid cores, AVX2 + AVX-512, no WAITPKG, no MWAITX. TSC invariant, 2 688 000 000 Hz
+  (CPUID `0x15`), 4.6 ppm above QPC; the 10 s TSC/QPC criterion is 100 us (45 us measured).
+- Single-core clock about 4.2 to 4.5 GHz on AC (3.4 on battery); all-core FMA load holds about 4.09 GHz on AC, 2.49 on battery.
+- **SMT bias**: the frequency probe reads about 9 % low when the SMT sibling of its core is busy. Load other physical
+  cores only. SMT siblings are adjacent logical CPUs (2-3, 4-5, ...).
+- Timer wake-up (`CREATE_WAITABLE_TIMER_HIGH_RESOLUTION`, 1 ms): p50 about 0.5 ms, p99 1.3 to 3.3 ms, up to 4.6 ms.
+- Memory: 2 x 16 GiB DDR4-3200 (51.2 GB/s dual channel). Read 32 to 45 GB/s, write 26 to 35, copy 26 to 38 (+-10 %).
+  Latency L1 1.25 ns, L2 4.4 ns, RAM about 110 ns. Effective last-level capacity with 4 KiB pages looks like 3 to 4 MiB
+  although the topology says 12 MiB (cause not established): size cache-thrash buffers well above 12 MiB.
+- Large pages are refused by the system and rejected as a decision: 4 KiB pages everywhere.
+- Minecraft Java is detected by a visible window of class `GLFW30` owned by `java.exe`/`javaw.exe`; IntelliJ is
+  `idea64.exe`/`SunAwtFrame`, VS Code is `Code.exe`.
+- HWiNFO crashes on launch here (kernel driver); the frequency probe agrees with PDH within 0.2 %.
+- ETW (lot 5): non-zero kernel addresses reach an admin session without `SeDebugPrivilege`; one private system-logger
+  session takes the kernel flags and the manifest providers (DXGI, DxgKrnl with an event-id filter, Kernel-Process).
+  PerfInfo opcodes: 67 ISR, 68 DPC, 69 TimerDPC. The context switch (Thread class, op 36, version 5) has no TDH schema:
+  only its first four fields are decoded. About 40 000 context switches and 50 000 events per second in normal use.
+  Delivery is batched (median delay 300 to 570 ms, up to about 1 s); timestamps are raw TSC and never negative against
+  `fa_asm::tsc::now()`. The rundown at start and stop emits about 45 000 records at once (cold ring: 65 536 slots).
+- Frametime parity with PresentMon 2.6.0: Opera 1 037 of 1 037 frames within 0.1 ms, Chrome 738 of 747 (the 9
+  differences are PresentMon rows out of order).
+- **Not verified**: hard page fault events in the capture (no decoder yet; the Lab's `page-fault-storm` raises its own counter by 16 M in 10 s), frames of
+  OpenGL/Vulkan apps (Minecraft Java) through DxgKrnl `Present_Info`, displayed time and present mode (not computed by
+  us), thread to process attribution for context switches (needs a thread map; open for lots 7 and 8).
+- The timer wake-up lateness measured on this machine is p50 about 0.5 ms, p99 1.3 to 3.3 ms, up to 4.6 ms: a
+  sleep-paced loop at 144 FPS (6.9 ms) jitters by up to half a frame. Pace with the swap chain and finish the wait on a
+  TSC deadline; size injected stalls well above the loop's own jitter and record that jitter in each scenario.
+- The machine is an **Optimus laptop** (RTX 3060 Laptop + Intel UHD). Which GPU the Lab window presents on is
+  unverified: record the adapter in the journal header. Opera presents in "Hardware Composed: Independent Flip", Chrome
+  in "Composed: Flip" (PresentMon 2.6.0 CSV).
