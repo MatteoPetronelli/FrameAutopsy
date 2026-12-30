@@ -1,4 +1,4 @@
-# Handoff: session starter (written 2026-12-30, after lot 9)
+# Handoff: session starter (written 2026-12-30, after lot 9, before `capture-loss`)
 
 This file starts a **new Claude Code session** on FrameAutopsy. The original brief of the project (vision, compliance
 constraints, asm leads) is kept aside in `handoff-origin.md`: read it only for context or scope doubts. Read `CLAUDE.md`
@@ -6,18 +6,66 @@ first (it is loaded automatically), then this file.
 
 The user speaks French (talk to them in French). Code, commits, OpenSpec artifacts and technical docs are in English.
 
-## Your task: lot 10 `cause-engine`
+## Your task: three steps, in this order (user, 2026-12-30)
 
-Scope and launch prompt: `roadmap.md`, "Lot 10". No OpenSpec change exists yet: create it (`openspec-propose`), read it
-against the code, present it in French and **wait for the user's validation**. Then branch `lot-10-cause-engine`, group 1 =
-measurement spike, each group ends with the gate, French checkpoint for each new `unsafe` block. At the end: archive, fill
-`Purpose`, update `CLAUDE.md` and this file, retro, ask for the user's go before the merge and push.
+Stay on the local branch `lot-10-capture-loss` (never pushed): it holds this file and the change. `main` does not have
+them yet. Finish a step and get the user's answer before starting the next one.
 
-**Settle first (approved by the user 2026-12-30, change `openspec/changes/capture-loss/`, branch `lot-10-capture-loss`, waits for the validation of the plan):** `Present` events share the hot SPSC ring
-with context switches, and 1.1 % of hot events were dropped over 3 h of play. A lost `Present` lengthens the next frame,
-so some recorded stutters may be false, and the cause rules would then explain noise. Count drops per class, then give
-`Present` its own ring (or drain faster), and only then judge causes on real incidents. The 1 % CPU target is also
-revisited in this lot (2.5 % measured with Fortnite).
+### Step 1: review the agent environment against the Claude Opus 5.6 documentation
+
+Goal: find what to improve in `CLAUDE.md` and the rest of the environment, now that Opus 5.6 is the main model.
+
+- **Read the official documentation first, never answer from memory.** Models and prompting: the `claude-platform` docs
+  tools (`search_docs`, `get_doc`) or the skill `claude-api`. Claude Code (memory files, settings, hooks, skills,
+  subagents): `code.claude.com/docs`, through the `claude-code-guide` or `web-fetch` agent. Cite the page behind each
+  recommendation; say so when a page is missing or does not mention Opus 5.6.
+- Then audit: `CLAUDE.md` (project, 18 KB, loaded in every session), `~/.claude/CLAUDE.md`, `.claude/settings.json` and
+  `settings.local.json`, `.claude/hooks`, `.claude/skills`, `scripts/`, `.orchestrator-rules.json`, this file (18 KB).
+  Look for: text that is stale, duplicated or contradictory, rules the documentation advises against for this model, and
+  history that belongs in `docs/`.
+- Leads already seen, to check rather than trust: the "Status" paragraph of `CLAUDE.md` retells every lot, as this file
+  does; its "Commands" section says there is no active change; `CLAUDE.md` makes delegation to subagents a rule while the
+  Claude Code harness tells the model to spawn agents only on request; `.claude/settings.json.graphify-bak` is a leftover
+  to look at; the graphify MCP server of the `dynamic-orchestrator` plugin fails to connect (the `graphify` CLI works).
+- Two fixes proposed in the lot 9 retro, not answered yet: `scripts/ui-timing.ps1` refuses to run next to a game; Miri
+  runs in parallel in `scripts/gate.ps1` (a temporary script did it in about 38 s).
+- **Propose, do not apply**: a short list in French, ranked by benefit, each with its reason, its source and its risk.
+  Apply only what the user accepts. Never weaken the hard rules (game boundary, unsafe policy, spec first, publishing), a
+  checkpoint or the gate. Do not edit OpenSpec-generated files, vendored skills or decisions D1 to D12.
+
+### Step 2: critical review of the change `capture-loss`
+
+`openspec/changes/capture-loss/` (proposal, design, tasks, 3 spec deltas; valid with `--strict`). **The user has not
+validated the plan yet**: they asked for this review first. Read it against the code, look for gaps and for improvements
+worth integrating, present them in French, integrate the accepted ones (`openspec-update-change`), then ask for the
+validation. Only task 1.1 is done.
+
+Why it exists: `Present` events share the hot ring with context switches, and 4 970 365 of 438 M hot events (1.1 %) were
+dropped over 3 h. A lost `Present` lengthens the next frame, so a stutter may be false. `loss_scan` (`fa-ui` example,
+read-only, throwaway) found 301 of 10 622 incidents over an event hole: Fortnite 0.3 %, LoL 15.8 %, VALORANT 14.5 %. This
+is an estimate, not proof. The collector also uses 2.5 % of a logical CPU for a 1 % target.
+
+Points the author is least sure of:
+
+- the cause of the overflow is unknown (burst or late consumer), and the losses inside ETW were never read by the collector;
+- why LoL and VALORANT are hit far more than Fortnite is unexplained, and may point to another cause than the ring;
+- D-2 (merge by timestamp) assumes each ring is nearly sorted, which is not verified across CPUs;
+- D-3 resets every swap chain on one lost frame event: is that too broad?
+- D-4: the 5 % threshold is a guess, and "uncertain" was not checked against a known false stutter (the Lab could make one);
+- D-5: cutting the thread lookup saves CPU now, but lot 10 needs it to name who took the CPU;
+- the status slot has no free word, so its layout changes: check that an old `fa-ui` or `fa` fails cleanly;
+- the user is asked for two play sessions (about 40 min, then 1 h): could one be enough?
+
+### Step 3: carry out `capture-loss`
+
+On "go groupe N", skill `openspec-batch-executor`. Group 1 is the measurement; tasks 1.4 and 5.1 are played by the user.
+Each group ends with the gate; each new `unsafe` block gets a French checkpoint. At the end: archive, update `CLAUDE.md`
+and this file, retro, ask for the user's go before the merge and push.
+
+### After that: lot 10 `cause-engine`
+
+Scope and launch prompt in `roadmap.md`. No change exists yet: create it (`openspec-propose`), present it in French and
+wait for the validation. The 1 % CPU target is revisited with the numbers of `capture-loss`.
 
 ### What lot 9 `dashboard` delivered (archived `2026-12-30-dashboard`, spec `openspec/specs/dashboard/`)
 
@@ -30,8 +78,8 @@ revisited in this lot (2.5 % measured with Fortnite).
 - Real store of the user: 8.3 M frames and 10 625 incidents over 8 days, all blocks readable. Three Lab incidents
   (#1 to #3) predate the lot 8 format change and stay unreadable: harmless.
 - Tools: `scripts/ui-timing.ps1` (first frame, memory), `cargo run -p fa-ui --example demo_store` and `screenshots`.
-  They open windows: check first that no game is running.
-- Not done: disk response time is not shown (its unit is unverified); no cause is shown (this lot).
+  They open windows: **check first that no game is running** (in lot 9 about forty windows opened during a match).
+- Not done: disk response time is not shown (its unit is unverified); no cause is shown (lot 10).
 
 ### What lot 8 `incident-store` delivered (archived `2026-12-22-incident-store`, spec `openspec/specs/incident-store/`)
 
@@ -85,11 +133,12 @@ revisited in this lot (2.5 % measured with Fortnite).
   PresentMon CSVs, Lab journals) is gitignored; `scripts/lab-verify.ps1` writes in `measurements/lab-runs/`. The old probe CSVs of lot 3 are
   in `docs/measurements/`.
 
-## Current state (lot 9 finished on the local branch `lot-9-dashboard`, 2026-12-30)
+## Current state (2026-12-30)
 
-The merge of lot 9 into `main` waits for the user's go (check `git log main`). Lots 0 to 9 are done and archived under `openspec/changes/archive/`; the lot 8 branch (kept local) is merged into `main`
-(`fe59b06`) and `main` is pushed to `origin`. `openspec/specs/` holds 13 specs (`dashboard` is the latest).
-`openspec/changes/` holds no active change. The gate is green and includes Miri.
+Lots 0 to 9 are done and archived under `openspec/changes/archive/`. Lot 9 is merged into `main` and pushed to `origin`
+(`3118a18`). `openspec/specs/` holds 13 specs. The only active change is `capture-loss`, on `lot-10-capture-loss`. The
+full gate was green on 2026-12-30 before the archive of lot 9; since then only documents and the example `loss_scan`
+(clippy clean) were added. The lot 9 build of the collector is installed on the user's machine and keeps recording.
 
 Crates: `fa-core` (matrix, `TargetProcess`, clock math), `fa-asm` (CPUID, TSC, frequency chain, pointer chase, bandwidth,
 FMA load), `fa-win` (clock, topology, pinning, timers, PDH, memory, process list, windows, power, console, **`etw`**:
