@@ -7,6 +7,7 @@ use crate::config::read_options;
 use crate::config::{pipe_sddl, read_sid, shm_sddl};
 use crate::log::Log;
 use crate::overhead::Overhead;
+use crate::pace::Pace;
 use crate::probes::Probes;
 use crate::status::*;
 use crate::worker::{Job, Worker};
@@ -32,7 +33,9 @@ use std::hash::{BuildHasher, Hasher};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::mpsc::TrySendError;
+use std::sync::mpsc::{
+    sync_channel, Receiver, RecvTimeoutError, SyncSender, TryRecvError, TrySendError,
+};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -140,7 +143,8 @@ impl Drop for Observer {
 struct Running {
     /// No running game forbids a baseline observer (the matrix, with the user's overrides).
     allowed: bool,
-    ids: Vec<GameId>,
+    /// Every running game allows the in-game probes.
+    probes: bool,
     /// `(pid, name)` to follow: the matrix games, and `fa.exe` for the Lab.
     games: Vec<(u32, String)>,
 }
@@ -186,8 +190,59 @@ fn running(matrix: &Matrix, list: &[(u32, String)], windows: &[WindowInfo]) -> R
         .all(|g| Item::BASELINE.iter().all(|it| matrix.enabled(*g, *it)));
     Running {
         allowed,
-        ids,
+        probes: probes_allowed(true, matrix, &ids),
         games,
+    }
+}
+
+/// What the analysis thread tells the survey thread.
+#[derive(Default)]
+struct Ask {
+    observing: AtomicBool,
+    processes_changed: AtomicBool,
+}
+
+const SURVEY_EVERY: Duration = Duration::from_secs(2);
+
+/// The slow work of the collector (matrix file, process and window lists, log writes), away from the analysis thread: a
+/// disk or a lock that is late there would fill the rings. Sends `None` when the processes cannot be listed; ends when
+/// the analysis thread drops its end of `lines`.
+fn survey(
+    ask: &Ask,
+    lines: &Receiver<String>,
+    found: &SyncSender<Option<Running>>,
+    log: &Mutex<Log>,
+) {
+    let mut list: Option<(Instant, Vec<(u32, String)>)> = None;
+    let mut next = Instant::now();
+    loop {
+        match lines.recv_timeout(next.saturating_duration_since(Instant::now())) {
+            Ok(l) => {
+                log.lock().unwrap().line(&l);
+                // A stream of lines must not hold the survey back.
+                if Instant::now() < next {
+                    continue;
+                }
+            }
+            Err(RecvTimeoutError::Timeout) => {}
+            Err(RecvTimeoutError::Disconnected) => return,
+        }
+        next = Instant::now() + SURVEY_EVERY;
+        let matrix = load_matrix(log);
+        // Cleared before the read: a process that starts meanwhile asks for another one.
+        let changed = ask.processes_changed.swap(false, Ordering::Relaxed);
+        if list_is_stale(
+            ask.observing.load(Ordering::Relaxed),
+            changed,
+            list.as_ref().map(|(at, _)| at.elapsed()),
+        ) {
+            list = procs::process_list().ok().map(|l| (Instant::now(), l));
+        }
+        let running = list
+            .as_ref()
+            .map(|(_, l)| running(&matrix, l, &windows::visible_windows()));
+        // Full: the analysis thread is late, it gets the next one.
+        let _ = found.try_send(running);
     }
 }
 
@@ -337,7 +392,7 @@ pub fn run(data: &Path) -> io::Result<()> {
             .checked_sub(Duration::from_secs(60))
             .unwrap_or_else(Instant::now)
     };
-    let (mut last_check, mut last_pub) = (long_ago(), Instant::now());
+    let mut last_pub = Instant::now();
     let mut dirty = false;
     let options = read_options(data);
     let mut retention = Retention::default();
@@ -358,58 +413,56 @@ pub fn run(data: &Path) -> io::Result<()> {
     let mut dropped_jobs = 0u64;
     let mut lost_logged = 0u64;
     let mut overhead = Overhead::default();
-    let mut process_list: Option<(Instant, Vec<(u32, String)>)> = None;
     let mut etw_overhead = Overhead::default();
     let mut last_own = long_ago();
 
+    let ask = Arc::new(Ask::default());
+    let (lines, lines_rx) = sync_channel::<String>(256);
+    let (found_tx, found) = sync_channel(1);
+    let survey_thread = {
+        let (a, l) = (ask.clone(), log.clone());
+        std::thread::spawn(move || survey(&a, &lines_rx, &found_tx, &l))
+    };
+    // Never waits: a line is dropped when the disk is far behind.
+    let say = |l: String| {
+        let _ = lines.try_send(l);
+    };
+    let mut pace = Pace::new(Instant::now());
+
     while !console::ctrl_c_requested() {
-        if last_check.elapsed() >= Duration::from_secs(2) {
-            last_check = Instant::now();
-            let matrix = load_matrix(&log);
-            let changed = observer.as_ref().is_some_and(|o| o.processes_changed);
-            if list_is_stale(
-                observer.is_some(),
-                changed,
-                process_list.as_ref().map(|(at, _)| at.elapsed()),
-            ) {
-                process_list = procs::process_list().ok().map(|l| (Instant::now(), l));
-                if let Some(o) = &mut observer {
-                    o.processes_changed = false;
-                }
-            }
-            let games = process_list
-                .as_ref()
-                .map(|(_, l)| running(&matrix, l, &windows::visible_windows()));
+        let news = match found.try_recv() {
+            Ok(g) => Some(g),
+            Err(TryRecvError::Empty) => None,
+            // Nobody checks the matrix any more: stop observing.
+            Err(TryRecvError::Disconnected) => Some(None),
+        };
+        if let Some(games) = news {
             let want = games.as_ref().is_some_and(|g| g.allowed);
             if want && observer.is_none() {
                 match Observer::start() {
                     Ok(o) => {
-                        log.lock().unwrap().line("observation started");
+                        say("observation started".into());
                         analysis = Some(Analysis::new(o.hz, 0));
                         observer = Some(o);
                     }
-                    Err(e) => log
-                        .lock()
-                        .unwrap()
-                        .line(&format!("observation failed to start: {e}")),
+                    Err(e) => say(format!("observation failed to start: {e}")),
                 }
             } else if !want && observer.is_some() {
                 observer = None;
                 // Nothing observed next to a game that forbids it is kept.
                 analysis = None;
-                log.lock()
-                    .unwrap()
-                    .line("observation stopped: a running game forbids a baseline item");
+                say("observation stopped: a running game forbids a baseline item".into());
             }
+            ask.observing.store(observer.is_some(), Ordering::Relaxed);
+            pace.step("observation");
             if let Some(o) = &mut observer {
                 if let Ok(l) = o.session.losses() {
                     o.processes_changed |= l != o.losses;
                     o.losses = l;
                 }
             }
-            probing = games
-                .as_ref()
-                .is_some_and(|g| probes_allowed(options.probes, &matrix, &g.ids));
+            pace.step("ETW losses");
+            probing = options.probes && games.as_ref().is_some_and(|g| g.probes);
             if let (Some(a), Some(g)) = (analysis.as_mut(), games) {
                 let now = unix_ms();
                 let mut summaries = a.set_games(&g.games, now);
@@ -422,7 +475,7 @@ pub fn run(data: &Path) -> io::Result<()> {
                 }
                 if a.lost_frames() > lost_logged {
                     lost_logged = a.lost_frames();
-                    log.lock().unwrap().line(&format!(
+                    say(format!(
                         "frametimes: {lost_logged} frames not recorded, the worker is late"
                     ));
                 }
@@ -436,7 +489,15 @@ pub fn run(data: &Path) -> io::Result<()> {
                 a.recycle_block(b);
             }
             batch.clear();
+            pace.step("jobs");
             o.drain(a, &mut batch, tick_ns);
+            if o.processes_changed {
+                o.processes_changed = false;
+                ask.processes_changed.store(true, Ordering::Relaxed);
+            }
+            if let Some(late) = pace.drained() {
+                say(late);
+            }
             if let Some(p) = &probes {
                 while let Ok((cpu, khz)) = p.samples.try_recv() {
                     a.probe(cpu, khz);
@@ -464,7 +525,7 @@ pub fn run(data: &Path) -> io::Result<()> {
                     | TrySendError::Disconnected(Job::Series { series, .. }),
                 ) = worker.jobs.try_send(job)
                 {
-                    log.lock().unwrap().line(&format!(
+                    say(format!(
                         "frametimes lost: {} frames, the worker is late",
                         series.block.frames.len()
                     ));
@@ -489,9 +550,7 @@ pub fn run(data: &Path) -> io::Result<()> {
                         a.pool.recycle(snapshot);
                     }
                 }
-                log.lock()
-                    .unwrap()
-                    .line(&format!("thread map: {} threads", a.threads.len()));
+                say(format!("thread map: {} threads", a.threads.len()));
             }
             for f in &batch {
                 frames_ring[1 + (total as usize) % (FRAME_WORDS - 1)] = *f;
@@ -553,13 +612,18 @@ pub fn run(data: &Path) -> io::Result<()> {
         }
         // No probe while nothing is observed.
         if observer.is_none() {
+            pace = Pace::new(Instant::now()); // nothing to drain, so nothing is late
             if let Some(p) = &probes {
                 p.mask.store(0, Ordering::Relaxed);
             }
         }
+        pace.step("publication");
         std::thread::sleep(Duration::from_millis(20));
+        pace.step("sleep");
     }
     drop(observer);
+    drop(lines);
+    let _ = survey_thread.join();
     if let Some(p) = probes {
         p.stop();
     }
@@ -585,18 +649,41 @@ mod tests {
     }
 
     #[test]
+    fn the_survey_answers_writes_the_lines_and_ends_with_the_analysis() {
+        let d = std::env::temp_dir().join(format!("fa-survey-{}", std::process::id()));
+        let log = Mutex::new(Log::new(&d, 1 << 20));
+        let (lines, lines_rx) = sync_channel(4);
+        let (found_tx, found) = sync_channel(1);
+        std::thread::scope(|s| {
+            let (ask, log) = (Ask::default(), &log);
+            s.spawn(move || survey(&ask, &lines_rx, &found_tx, log));
+            let first = found.recv_timeout(Duration::from_secs(20)).unwrap();
+            assert!(first.is_some(), "the processes are listed at once");
+            lines.send("a line".into()).unwrap();
+            drop(lines);
+            assert!(
+                found.recv_timeout(Duration::from_secs(20)).is_err(),
+                "disconnected: the thread ended"
+            );
+        });
+        let text = std::fs::read_to_string(d.join("logs/collector.log")).unwrap();
+        assert!(text.contains("a line"), "{text}");
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    #[test]
     fn a_game_window_that_appears_later_is_found_with_the_same_process_list() {
         let m = Matrix::embedded().unwrap();
         let list = [(4, "System".to_owned()), (77, "javaw.exe".to_owned())];
         let before = running(&m, &list, &[]);
-        assert!(before.ids.is_empty() && before.games.is_empty() && before.allowed);
+        assert!(before.games.is_empty() && before.allowed);
         let window = WindowInfo {
             pid: 77,
             title: "Minecraft".into(),
             class: "GLFW30".into(),
         };
         let after = running(&m, &list, &[window]);
-        assert_eq!((after.ids.len(), after.games.len()), (1, 1));
+        assert_eq!(after.games.len(), 1);
         assert_eq!(after.games[0].0, 77);
     }
 }

@@ -69,8 +69,7 @@ fn xml_escape(s: &str) -> String {
         .replace('\'', "&apos;")
 }
 
-/// The task definition: at logon of `user`, highest run level, one instance, no time limit, no battery stop. Priority 6 is
-/// the normal class: 7, the default, is below normal and starves the collector when the CPU is saturated.
+/// The task definition: at logon of `user`, highest run level, one instance, no time limit, no battery stop.
 pub fn task_xml(user: &str, exe: &Path) -> String {
     let (u, e) = (xml_escape(user), xml_escape(&exe.to_string_lossy()));
     format!(
@@ -86,7 +85,7 @@ pub fn task_xml(user: &str, exe: &Path) -> String {
     <AllowHardTerminate>true</AllowHardTerminate>
     <StartWhenAvailable>true</StartWhenAvailable>
     <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
-    <Priority>6</Priority>
+    <Priority>7</Priority>
   </Settings>
   <Actions Context="Author"><Exec><Command>{e}</Command></Exec></Actions>
 </Task>
@@ -396,6 +395,9 @@ mod tests {
         );
         assert_eq!(x.matches("<Command>").count(), 1);
         assert!(!x.contains("target"), "no build directory in the task");
-        assert!(x.contains("<Priority>6</Priority>"), "normal class");
+        assert!(
+            x.contains("<Priority>7</Priority>"),
+            "below normal: never ahead of the game"
+        );
     }
 }
