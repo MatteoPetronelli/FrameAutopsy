@@ -60,6 +60,10 @@ fn ansi_name(d: &[u8], o: usize) -> Option<Name> {
 }
 
 pub fn decode(v: &EventView<'_>) -> Decoded {
+    // Events (32) or buffers (33) lost inside ETW: a present event may be among them.
+    if v.provider == guids::LOST_EVENT && matches!(v.opcode, 32 | 33) {
+        return Decoded::Hot(HotRecord::FramesLost);
+    }
     // Thread start (1), end (2) and start rundown (3): ProcessId then TThreadId open the payload in every version of
     // the class, so any version is read.
     if v.provider == guids::THREAD && (1..=3).contains(&v.opcode) {

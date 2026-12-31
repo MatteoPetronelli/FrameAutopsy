@@ -116,3 +116,28 @@ fn no_frame_spans_a_dropped_present() {
     assert_eq!((s.frames_dropped, s.hot_dropped, marks), (2, 3, 1));
     assert_eq!(frames, [(110, 10), (120, 10), (160, 10)]);
 }
+
+#[test]
+fn no_frame_spans_a_loss_inside_etw() {
+    for (opcode, breaks) in [(32, true), (33, true), (34, false)] {
+        let (hp, mut hot) = ring(16);
+        let (cp, _cold) = ring(4);
+        let mut capture = Capture::new(hp, cp);
+        for ts in [100, 110] {
+            capture.on_event(&event(guids::DXGI, 0x2a, 0, 1, ts, &[3; 24]));
+        }
+        capture.on_event(&event(guids::LOST_EVENT, 0, 0, opcode, 115, &[]));
+        for ts in [9_000, 9_010] {
+            capture.on_event(&event(guids::DXGI, 0x2a, 0, 1, ts, &[3; 24]));
+        }
+        let mut extractor = FrameExtractor::new(1_000_000);
+        let mut frames = Vec::new();
+        while let Some(r) = hot.pop() {
+            frames.extend(extractor.push(&r).map(|f| f.frametime));
+        }
+        let want: &[u64] = if breaks { &[10, 10] } else { &[10, 8_890, 10] };
+        assert_eq!(frames, want, "opcode {opcode}");
+        assert_eq!(capture.stats().loss_notices, u64::from(breaks));
+        assert_eq!(capture.stats().frames_dropped, 0, "not our ring");
+    }
+}

@@ -82,8 +82,8 @@ struct Observer {
 
 impl Observer {
     fn start() -> io::Result<Self> {
-        // 8 MiB: 2.7 s of the busiest play measured (97 000 events/s). A game that loads takes every CPU for that long.
-        let (hot_p, hot) = ring(1 << 18);
+        // 4 MiB: 1.3 s of the busiest play measured (97 000 events/s). ETW holds the rest; 8 MiB broke the memory budget.
+        let (hot_p, hot) = ring(1 << 17);
         let (cold_p, cold) = ring(1 << 16);
         let mut capture = Capture::new(hot_p, cold_p);
         let stats = capture.shared_stats();
@@ -458,7 +458,15 @@ pub fn run(data: &Path) -> io::Result<()> {
             pace.step("observation");
             if let Some(o) = &mut observer {
                 if let Ok(l) = o.session.losses() {
-                    o.processes_changed |= l != o.losses;
+                    if l != o.losses {
+                        o.processes_changed = true;
+                        say(format!(
+                            "ETW lost {} events and {} buffers so far, {} notices",
+                            l.events_lost,
+                            l.log_buffers_lost + l.realtime_buffers_lost,
+                            o.stats.snapshot().loss_notices
+                        ));
+                    }
                     o.losses = l;
                 }
             }

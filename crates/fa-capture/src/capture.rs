@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-/// Longest wait on a full ring before a record is dropped (calibrate). ETW holds about 8 MiB of events meanwhile.
+/// Longest wait on a full ring before a record is dropped (calibrate). ETW holds up to 32 MiB of events meanwhile.
 pub const MAX_WAIT: Duration = Duration::from_millis(500);
 
 /// Events between two readings of the CPU time of the thread.
@@ -32,6 +32,8 @@ pub struct Stats {
     pub cold_dropped: u64,
     /// Present events dropped: each one could have made a false long frame.
     pub frames_dropped: u64,
+    /// Notices of a loss inside ETW: each one breaks the frame chains.
+    pub loss_notices: u64,
     /// Longest wait on a full ring: how late the analysis thread was.
     pub longest_wait_us: u64,
     /// CPU time of the ETW thread so far, 100 ns units: its own work, decoding and pushing.
@@ -50,6 +52,7 @@ pub struct SharedStats {
     hot_dropped: AtomicU64,
     cold_dropped: AtomicU64,
     frames_dropped: AtomicU64,
+    loss_notices: AtomicU64,
     longest_wait_us: AtomicU64,
     cpu_100ns: AtomicU64,
     stopping: AtomicBool,
@@ -78,6 +81,7 @@ impl SharedStats {
             hot_dropped: g(&self.hot_dropped),
             cold_dropped: g(&self.cold_dropped),
             frames_dropped: g(&self.frames_dropped),
+            loss_notices: g(&self.loss_notices),
             longest_wait_us: g(&self.longest_wait_us),
             cpu_100ns: g(&self.cpu_100ns),
         }
@@ -122,7 +126,7 @@ impl<T: Copy + Send> Pipe<T> {
 pub struct Capture {
     hot: Pipe<HotRecord>,
     cold: Pipe<ColdRecord>,
-    /// A present event was dropped and its marker is not in the ring yet.
+    /// A present event was dropped, here or inside ETW, and its marker is not in the ring yet.
     frames_lost: bool,
     stats: Arc<SharedStats>,
 }
@@ -153,6 +157,12 @@ impl Capture {
             }
         }
         match decode(view) {
+            // The marker goes in front of the next record.
+            Decoded::Hot(HotRecord::FramesLost) => {
+                bump(&s.hot);
+                bump(&s.loss_notices);
+                self.frames_lost = true;
+            }
             Decoded::Hot(r) => {
                 bump(&s.hot);
                 // The marker goes first, or not at all with what follows: a frame must never overtake it.
