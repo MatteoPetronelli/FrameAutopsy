@@ -30,8 +30,9 @@ The user accepted the 8 points and validated the plan, then launched groups 1 to
 - Play session done on 2026-12-31 (5.1, 5.2): 279 frames lost of 1.2 million, in two holes on LoL while the CPU was
   saturated; 0 uncertain incident of 740; CPU 1.4 % (LoL), 2.7 % (Fortnite). Numbers in `docs/decisions.md` section 5.
 - The user decided on 2026-12-31: scheduled task priority 6 (normal) instead of 7, CPU target 3 % (was 1 %).
-- **Next (user)**: `fa install` again from an elevated terminal, then a second LoL session with the usual programs open
-  (5.3). Then 5.5, archive, `CLAUDE.md`, retro, and the user's go before the merge.
+- Second LoL session at priority 6: still 980 frames lost, total CPU at most 76 % (5 s samples): CPU starvation is not
+  supported. **Next: the user's go for D-6** (matrix file, process and window lists and log writes leave the analysis
+  thread) and for going back to priority 7. Then a third session, 5.5, archive, `CLAUDE.md`, retro, go before the merge.
 - Known: about 1.9 % of the 2.5 % CPU is not explained by our code; `ETW thread` in the status tells how much is
   `ProcessTrace`. Not tested: the wiring that needs a real ETW session (stop flag on close, `processes_changed`).
 - Tos-guard on 2026-12-30: PASS (O1, O2, O4, O5 unchanged, no new source, no new handle, probes still off).
