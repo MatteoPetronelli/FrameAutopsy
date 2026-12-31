@@ -86,6 +86,10 @@ back to 7 and the slow work moves: a survey thread reads the matrix file, lists 
 log lines of the analysis thread, which never waits for it (bounded channels, `try_send`). If the survey thread dies, the
 observation stops: nobody checks the matrix any more. `pace.rs` logs any gap over 250 ms between two drains with its
 longest step, so that the next loss names its cause: a step of ours, or `sleep` when the thread was not scheduled.
+Result of the third session (2026-12-31): losses only while the game loads or closes, with every CPU at 95 to 100 % and
+`sleep` as the longest step (up to 2.5 s). The user agreed to a hot ring of 2^18 records (8 MiB, 6 more than before), about
+2.7 s at 97 000 events/s, instead of a higher priority. The longest gap was 4.2 s: a loss while loading stays possible,
+counted and marked.
 
 **D-7 Status slot.** All 16 words are used. The slot grows to 24 words with new ones for frame drops, ETW losses (events,
 buffers), the longest wait and the CPU of the ETW thread. The layout `VERSION` goes up with it, so an old reader fails with `BadVersion`; `fa-ui`

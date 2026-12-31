@@ -82,7 +82,8 @@ struct Observer {
 
 impl Observer {
     fn start() -> io::Result<Self> {
-        let (hot_p, hot) = ring(1 << 16);
+        // 8 MiB: 2.7 s of the busiest play measured (97 000 events/s). A game that loads takes every CPU for that long.
+        let (hot_p, hot) = ring(1 << 18);
         let (cold_p, cold) = ring(1 << 16);
         let mut capture = Capture::new(hot_p, cold_p);
         let stats = capture.shared_stats();

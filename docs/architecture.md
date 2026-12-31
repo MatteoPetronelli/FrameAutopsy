@@ -150,8 +150,9 @@ sequenceDiagram
 Hot path = callback → ring → window → trigger: allocation-free, tested with the counting allocator. Diagnosis,
 attribution and storage run on the worker and may allocate.
 
-**Losses.** ETW flushes its buffers at least once a second, so events arrive in packets that can exceed the ring (65 536
-records). On a full ring the callback waits for the analysis thread while ETW buffers the following events (up to 8 MiB).
+**Losses.** ETW flushes its buffers at least once a second, so events arrive in packets, and a game that
+loads can keep the analysis thread off the CPU for seconds: the hot ring holds 262 144 records (8 MiB). On a full ring
+the callback waits for the analysis thread while ETW buffers the following events (up to 8 MiB).
 The analysis thread reads no file and lists nothing while it observes: a survey thread does it, and writes its log lines.
 Past the limit a record is dropped and counted by class. A dropped present event leaves a marker, and no frame is measured
 across it. Losses inside ETW are counted only. The status slot (24 words, layout version 2) shows all of them, the longest
