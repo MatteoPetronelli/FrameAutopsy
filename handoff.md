@@ -35,8 +35,9 @@ The user accepted the 8 points and validated the plan, then launched groups 1 to
 - OMEN Gaming Hub probably limited background programs, the collector included, to CPUs 0 to 3 in play; its boost is off
   since 16:17. Check `(Get-Process fa-collector).ProcessorAffinity` (elevated): 4095 is free, 15 is limited. **Look for a
   running game before any build, gate or bench**: Claude's builds disturbed a VALORANT session.
-- **Next (user)**: `fa install`, then a third LoL session. After it, read the `analysis late` lines of
-  `%ProgramData%\FrameAutopsy\logs\collector.log`. Then 5.5, archive, `CLAUDE.md`, retro, go before the merge.
+- Third LoL session: frames lost only while the game loaded or closed, with the total CPU at 95 to 100 %; the log shows the
+  analysis thread was not scheduled (`sleep`, up to 2.5 s). No loss in play. **Next: the user's go for a ring of 2^18
+  records** (8 MiB, about 2.7 s at 97 000 events/s). Then 5.5, archive, `CLAUDE.md`, retro, go before the merge.
 - Known: about 1.9 % of the 2.5 % CPU is not explained by our code; `ETW thread` in the status tells how much is
   `ProcessTrace`. Not tested: the wiring that needs a real ETW session (stop flag on close, `processes_changed`).
 - Tos-guard on 2026-12-30: PASS (O1, O2, O4, O5 unchanged, no new source, no new handle, probes still off).
