@@ -27,11 +27,10 @@ The user accepted the 8 points and validated the plan, then launched groups 1 to
 - Done, gate green after each group: the ETW callback waits on a full ring (500 ms at most), a `FramesLost` marker breaks
   the frame chains, backwards timestamps are fixed, losses per class and the CPU of the ETW thread are in the status slot
   (24 words, layout version 2), uncertain incidents are labelled, the process list is read only when it may have changed.
-- **Next: task 5.1 (user)**: `fa install` from an elevated terminal, then 20 min of League of Legends or VALORANT and
-  30 min of Fortnite. Log `fa collector status` every minute meanwhile (no admin needed): the CPU is a 30-min average.
-- Then 5.2 to 5.5: compare with the reference in `docs/decisions.md` section 5 (1.1 % of hot events dropped, CPU 2.5 %,
-  uncertain incidents LoL 355/880, VALORANT 305/953, Fortnite 89/8 780), archive, update `CLAUDE.md` and this file, retro,
-  ask for the user's go before the merge and push.
+- Play session done on 2026-12-31 (5.1, 5.2): 279 frames lost of 1.2 million, in two holes on LoL while the CPU was
+  saturated; 0 uncertain incident of 740; CPU 1.4 % (LoL), 2.7 % (Fortnite). Numbers in `docs/decisions.md` section 5.
+- **Next: two decisions of the user.** 5.3: scheduled task priority 7 (below normal) to 6 (normal), instead of D-6 first.
+  5.4: a recalibrated CPU target. Then a second session if 5.3 changes the code, and 5.5.
 - Known: about 1.9 % of the 2.5 % CPU is not explained by our code; `ETW thread` in the status tells how much is
   `ProcessTrace`. Not tested: the wiring that needs a real ETW session (stop flag on close, `processes_changed`).
 - Tos-guard on 2026-12-30: PASS (O1, O2, O4, O5 unchanged, no new source, no new handle, probes still off).

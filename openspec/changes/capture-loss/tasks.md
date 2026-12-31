@@ -31,8 +31,8 @@
 
 ## 5. Done criteria
 
-- [ ] 5.1 (user) Install, then play 20 minutes of League of Legends or VALORANT and 30 minutes of Fortnite.
-- [ ] 5.2 Verify 0 frame event dropped, read the ETW losses and the longest wait, and compare CPU, cost per event and uncertain incidents with the values before; log them in `docs/decisions.md` section 5.
+- [x] 5.1 (user) Install, then play 20 minutes of League of Legends or VALORANT and 30 minutes of Fortnite.
+- [x] 5.2 Verify 0 frame event dropped, read the ETW losses and the longest wait, and compare CPU, cost per event and uncertain incidents with the values before; log them in `docs/decisions.md` section 5.
 - [ ] 5.3 If frames are still lost, apply D-6 or the third ring of D-1 after the user's agreement, then ask for a second session.
 - [ ] 5.4 If the CPU average is still over 1 %, propose a recalibrated target to the user with the numbers.
 - [ ] 5.5 Align `specifications.md`, `roadmap.md` and `docs/architecture.md`; run `openspec validate capture-loss --strict` and the gate.
