@@ -151,11 +151,11 @@ Hot path = callback → ring → window → trigger: allocation-free, tested wit
 attribution and storage run on the worker and may allocate.
 
 **Losses.** ETW flushes its buffers at least once a second, so events arrive in packets, and a game that
-loads can keep the analysis thread off the CPU for seconds: the hot ring holds 262 144 records (8 MiB). On a full ring
-the callback waits for the analysis thread while ETW buffers the following events (up to 8 MiB).
+loads can keep the analysis thread off the CPU for seconds: the hot ring holds 131 072 records (4 MiB). On a full ring
+the callback waits for the analysis thread while ETW buffers the following events (up to 32 MiB).
 The analysis thread reads no file and lists nothing while it observes: a survey thread does it, and writes its log lines.
 Past the limit a record is dropped and counted by class. A dropped present event leaves a marker, and no frame is measured
-across it. Losses inside ETW are counted only. The status slot (24 words, layout version 2) shows all of them, the longest
+across it. A loss inside ETW, announced by its `RT_LostEvent` event, leaves the same marker. The status slot (24 words, layout version 2) shows all of them, the longest
 wait and the CPU of the ETW thread. Reading an incident, `fa_core::hole` flags a long frame that covers lost events.
 
 ## 5. Timebase

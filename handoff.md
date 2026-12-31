@@ -32,15 +32,17 @@ The user accepted the 8 points and validated the plan, then launched groups 1 to
 - The user decided on 2026-12-31: scheduled task priority 6 (normal) instead of 7, CPU target 3 % (was 1 %).
 - Second LoL session at priority 6: still 980 frames lost, total CPU at most 76 % (5 s samples): CPU starvation is not
   supported. The user agreed to D-6: done (survey thread, `pace.rs`), and the task is back to priority 7.
-- OMEN Gaming Hub probably limited background programs, the collector included, to CPUs 0 to 3 in play; its boost is off
-  since 16:17. Check `(Get-Process fa-collector).ProcessorAffinity` (elevated): 4095 is free, 15 is limited. **Look for a
+- **OMEN AI** (HP, proven by its logs) limits background programs, the collector included, to CPUs 0 to 3 at each launch of
+  LoL; the user switched it off on 2026-12-31. Check `(Get-Process fa-collector).ProcessorAffinity` (elevated): 4095 is
+  free, 15 is limited; its orders are in `%LOCALAPPDATA%\OGH\Optimizer_*.log`. **Look for a
   running game before any build, gate or bench**: Claude's builds disturbed a VALORANT session.
 - Third LoL session: frames lost only while the game loaded or closed, with the total CPU at 95 to 100 %; the log shows the
   analysis thread was not scheduled (`sleep`, up to 2.5 s). No loss in play. The hot ring went to
   2^18 records (agreed).
 - Fourth LoL session, OMEN boost back on by itself: 0 loss in our rings, 4.8 million events lost **inside ETW**, no marker for
-  them, so false long frames are possible again. Private memory peak 51 MiB (budget 50). **Next: the user's go** to mark the
-  frame chains on an ETW loss and to give ETW more buffers. Not ready to archive.
+  them, so false long frames are possible again. Private memory peak 51 MiB (budget 50). Fixed: ETW losses mark
+  the frame chains, 256 ETW buffers, hot ring of 2^17. **Next: `fa install` (user) and one LoL session** with the per-CPU
+  load logged; check that `ETW lost ... notices` in the collector log shows notices when ETW loses events.
 - Known: about 1.9 % of the 2.5 % CPU is not explained by our code; `ETW thread` in the status tells how much is
   `ProcessTrace`. Not tested: the wiring that needs a real ETW session (stop flag on close, `processes_changed`).
 - Tos-guard on 2026-12-30: PASS (O1, O2, O4, O5 unchanged, no new source, no new handle, probes still off).

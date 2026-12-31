@@ -90,6 +90,11 @@ Result of the third session (2026-12-31): losses only while the game loads or cl
 `sleep` as the longest step (up to 2.5 s). The user agreed to a hot ring of 2^18 records (8 MiB, 6 more than before), about
 2.7 s at 97 000 events/s, instead of a higher priority. The longest gap was 4.2 s: a loss while loading stays possible,
 counted and marked.
+Result of the fourth session (2026-12-31): no loss in the rings, 4.8 million events lost inside ETW, whose thread starved
+too, and no marker for them. The user agreed to three changes: (1) `RT_LostEvent` (events 32 and 33) leaves the
+`FramesLost` marker; Microsoft documents that it is delivered before the events of the buffer, but not that a session out
+of buffers sends it, so the log pairs each rise of the ETW counters with the number of notices; (2) up to 256 ETW buffers
+(32 MiB) instead of 64; (3) a hot ring of 2^17 records (4 MiB), because the private memory peaked at 51 MiB.
 
 **D-7 Status slot.** All 16 words are used. The slot grows to 24 words with new ones for frame drops, ETW losses (events,
 buffers), the longest wait and the CPU of the ETW thread. The layout `VERSION` goes up with it, so an old reader fails with `BadVersion`; `fa-ui`

@@ -37,7 +37,11 @@ When a transport ring is full, the ETW callback SHALL wait for the consumer up t
 - **THEN** the wait ends at once and the session closes
 
 ### Requirement: No frame across a known loss
-A frame event dropped by the transport SHALL never produce a measured frame that spans the loss.
+A frame event dropped by the transport, or a loss that ETW announces, SHALL never produce a measured frame that spans the loss.
+
+#### Scenario: Loss inside ETW
+- **WHEN** ETW announces lost events or lost buffers in the event stream
+- **THEN** the next frame of every swap chain starts a new chain, and no frametime is recorded across the loss
 
 #### Scenario: Frame event dropped
 - **WHEN** a frame event is dropped by the transport
