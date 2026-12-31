@@ -105,6 +105,8 @@ map, process table; no unsafe), **`fa lab`** (Lab loop, injectors, scenarios, jo
 - Guard tests are verified by mutation (change the code, see the test fail, restore from a backup copy). Do it for any
   test that guards an allocation count, a layout offset, a bound or an ordering (lot 5 did it for the counting allocator,
   the ISR offset and the SPSC `Release` store, which Miri caught as a data race).
+- Before a play session, run `scripts/play-log.ps1` in the background (stop it after); it replaces the loops written by hand.
+  The gate refuses to run, or stops before its next step, while a matrix game runs (`scripts/games.ps1`).
 - `scripts/gate.ps1`: headers, fmt, clippy `-D warnings --all-targets --all-features`, tests, Miri (while
   `crates/fa-sync/src/spsc.rs` exists), `fa lab score` (once `crates/fa/src/lab/score.rs` exists, lot 10), graphify.
   Clippy covers examples and benches, so a throwaway example must satisfy the unsafe lints too.

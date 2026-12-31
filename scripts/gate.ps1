@@ -1,8 +1,12 @@
 # Local gate: stops at the first failing step (exit code != 0).
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
+. "$PSScriptRoot\games.ps1"
 
 function Step($name, [scriptblock]$cmd) {
+    # Checked before each step: a build disturbs a match, and a game can start during the gate.
+    $games = @(Get-RunningGame)
+    if ($games) { Write-Host "GATE REFUSED before ${name}: a game is running ($($games -join ', ')). Run it again after the match."; exit 1 }
     Write-Host "== $name"
     & $cmd
     if ($LASTEXITCODE -ne 0) { Write-Host "GATE FAILED at: $name"; exit $LASTEXITCODE }
