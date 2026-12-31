@@ -41,12 +41,12 @@ impl Work {
         let mem = PageBuf::alloc(RING_BYTES, false)?;
         let slots = RING_BYTES / LINE_BYTES;
         let next = sattolo(slots, 0xF4A3_5EED);
-        // Calibration: the second of two timings, the first one warms the code and the clock.
-        let mut per_iter_ns = 1.0;
-        for _ in 0..2 {
+        // Calibration: the best of five timings. A preempted one is too long and would make the frame work too short.
+        let mut per_iter_ns = f64::INFINITY;
+        for _ in 0..5 {
             let t0 = clock.now();
             black_box(compute(2_000_000));
-            per_iter_ns = clock.ticks_to_ns(clock.now() - t0) as f64 / 2_000_000.0;
+            per_iter_ns = per_iter_ns.min(clock.ticks_to_ns(clock.now() - t0) as f64 / 2_000_000.0);
         }
         Ok(Work {
             mem,

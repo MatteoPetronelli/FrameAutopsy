@@ -144,6 +144,8 @@ pub struct Marker {
     /// `None` when the incident cannot be decoded.
     pub worst_ms: Option<f64>,
     pub spikes: u32,
+    /// The long frame covers lost events: see `fa_core::hole`.
+    pub uncertain: bool,
 }
 
 /// A session and its timeline. `xs` in seconds, `ys` in ms.
@@ -158,6 +160,21 @@ pub struct SessionView {
     pub unreadable: usize,
 }
 
+impl SessionView {
+    /// The stored figures include the uncertain frames and are not recomputed: to show next to them.
+    pub fn warning(&self) -> Option<String> {
+        let n = self.markers.iter().filter(|m| m.uncertain).count();
+        (n > 0).then(|| {
+            format!(
+                "Attention : {n} incident(s) à la mesure incertaine. Les saccades et les 1 % et 0,1 % low peuvent compter de fausses images."
+            )
+        })
+    }
+}
+
+/// Shown with an uncertain incident.
+pub const UNCERTAIN: &str = "Mesure incertaine : des événements manquent sous une image longue de cet incident, qui peut donc être fausse. Un vrai blocage de tout le système laisse la même trace.";
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct IncidentView {
     pub id: i64,
@@ -166,6 +183,7 @@ pub struct IncidentView {
     pub ts_ms: u64,
     pub spikes: u32,
     pub worst_ms: f64,
+    pub uncertain: bool,
     /// `[seconds from the trigger, ms]`.
     pub frames: Vec<[f64; 2]>,
     /// Kernel activity per 10 ms: French name and `[seconds from the trigger, value]`.
@@ -281,6 +299,7 @@ impl Reader {
                             }),
                         worst_ms: i.as_ref().map(worst_ms),
                         spikes: i.as_ref().map_or(0, |i| i.spikes),
+                        uncertain: i.as_ref().is_some_and(is_uncertain),
                     }
                 })
                 .collect();
@@ -330,6 +349,10 @@ impl Reader {
     }
 }
 
+fn is_uncertain(i: &fa_storage::Incident) -> bool {
+    fa_core::hole::uncertain(i.tick_hz, i.trigger_ts, &i.frames, &i.buckets)
+}
+
 fn worst_ms(i: &fa_storage::Incident) -> f64 {
     let worst = i.frames.iter().map(|f| f.frametime).max().unwrap_or(0);
     worst as f64 * 1000.0 / i.tick_hz.max(1) as f64
@@ -365,6 +388,7 @@ pub fn incident_view(entry: Entry, game: String, i: &fa_storage::Incident) -> In
         ts_ms: entry.ts_ms,
         spikes: i.spikes,
         worst_ms: worst_ms(i),
+        uncertain: is_uncertain(i),
         frames: i
             .frames
             .iter()

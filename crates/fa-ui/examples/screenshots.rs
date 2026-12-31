@@ -2,7 +2,9 @@
 //! `LOCALAPPDATA` set to a demo folder (see `demo_store`), so that no user data is shown.
 
 use eframe::egui::{self, Event, Key, Modifiers, UserData, ViewportCommand};
+use fa_core::matrix::Matrix;
 use fa_ui::app::App;
+use fa_win::procs::games_running;
 use std::path::PathBuf;
 
 /// The bar (3), back, the five timeline buttons, the four plot axes, then the first incident.
@@ -111,6 +113,17 @@ fn bmp(i: &egui::ColorImage) -> Vec<u8> {
 }
 
 fn main() -> eframe::Result {
+    // Never open a window while a game runs.
+    let matrix = Matrix::embedded().expect("compliance matrix");
+    let running = games_running(&matrix).expect("process list");
+    if !running.is_empty() {
+        let names: Vec<&str> = running.iter().map(|(_, n)| n.as_str()).collect();
+        eprintln!(
+            "screenshots: not opening a window while a game runs: {}",
+            names.join(", ")
+        );
+        std::process::exit(1);
+    }
     let dir = PathBuf::from(std::env::args().nth(1).expect("usage: screenshots DIR"));
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default().with_inner_size([1100.0, 760.0]),

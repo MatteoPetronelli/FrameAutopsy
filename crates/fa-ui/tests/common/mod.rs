@@ -13,6 +13,11 @@ const MS: u64 = HZ / 1000;
 
 /// Writes a session of `n` frames around 6.9 ms with a stall every `stall` frames, and one incident per stall.
 pub fn session(store: &mut Store, game: &str, start_ms: u64, n: u64, stall: u64) {
+    session_with(store, game, start_ms, n, stall, false);
+}
+
+/// Same, but with `lost`, no context switch is recorded under the stalls, as when events are lost.
+pub fn session_with(store: &mut Store, game: &str, start_ms: u64, n: u64, stall: u64, lost: bool) {
     let mut frames = Vec::new();
     let mut ts = 1_000 * HZ;
     for i in 0..n {
@@ -42,7 +47,7 @@ pub fn session(store: &mut Store, game: &str, start_ms: u64, n: u64, stall: u64)
         acc.push(f.frametime);
         if f.frametime > 50 * MS {
             acc.stutters += 1;
-            incident(store, start_ms, wall(f.ts), &frames, i);
+            incident(store, start_ms, wall(f.ts), &frames, i, lost);
         }
         if f.ts > period_end {
             period_end += 600 * HZ;
@@ -60,8 +65,16 @@ pub fn session(store: &mut Store, game: &str, start_ms: u64, n: u64, stall: u64)
     }
 }
 
-fn incident(store: &mut Store, session: u64, ts_ms: u64, frames: &[FrameRec], at: usize) {
+fn incident(
+    store: &mut Store,
+    session: u64,
+    ts_ms: u64,
+    frames: &[FrameRec],
+    at: usize,
+    lost: bool,
+) {
     let t = frames[at].ts;
+    let under = t - frames[at].frametime..t;
     let inside = |x: u64| x + 10 * HZ >= t && x <= t + 2 * HZ;
     let width = HZ / 100;
     let s = Snapshot {
@@ -71,7 +84,11 @@ fn incident(store: &mut Store, session: u64, ts_ms: u64, frames: &[FrameRec], at
         buckets: ((t - 10 * HZ) / width..(t + 2 * HZ) / width)
             .map(|index| Bucket {
                 index,
-                cswitch: 350 + (index * 7919 % 180) as u32,
+                cswitch: if lost && under.contains(&(index * width)) {
+                    0
+                } else {
+                    350 + (index * 7919 % 180) as u32
+                },
                 dpc: 4,
                 dpc_ticks: 2_000
                     + index * 104_729 % 5_000

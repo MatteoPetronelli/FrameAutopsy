@@ -166,6 +166,7 @@ impl Analysis {
                 self.last_ts = self.last_ts.max(ts);
                 return;
             }
+            HotRecord::FramesLost => return,
         };
         self.last_ts = self.last_ts.max(ts);
         for g in &mut self.games {

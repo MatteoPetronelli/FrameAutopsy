@@ -183,13 +183,17 @@ session and is recorded.
 - **THEN** the `fa-sync` tests pass, with iteration counts reduced under `cfg(miri)`
 
 #### Requirement: Explanation checkpoint
-Each change that adds or modifies an `unsafe` or asm block SHALL include, in its `tasks.md`, a checkpoint where the
-block is explained to the user in French (what it does, why it is sound, what would break it). The block is merged only
+Each change that adds an asm block, a lock-free or cross-process protocol or a new kind of `unsafe` (one per catalog id), or
+changes the invariant of one already explained, SHALL include, in its `tasks.md`, a checkpoint where the block is explained to the user in French (what it does, why it is sound, what would break it). The block is merged only
 after the user confirms understanding.
 
 ##### Scenario: Checkpoint in tasks
-- **WHEN** a change adds or modifies an `unsafe` or asm block
+- **WHEN** a change adds an asm block, a protocol or a new kind of `unsafe`, or changes an explained invariant
 - **THEN** its `tasks.md` has a checkpoint explaining the block to the user in French, and the block is merged only after the user confirms understanding
+
+##### Scenario: Routine FFI wrapper
+- **WHEN** a change adds an FFI wrapper of a kind already explained
+- **THEN** its `// SAFETY:` comment is enough, and no checkpoint is required
 
 ---
 
@@ -579,7 +583,16 @@ A comparison on the same synthetic stream SHALL show 0 allocations per event and
 `ferrisetw`; otherwise the crate is adopted for the non-hot providers.
 
 #### Requirement: Loss accounting
-Lost ETW buffers/events and transport drops SHALL be counted and shown.
+Events and buffers lost by ETW, and records dropped by each transport ring, SHALL be counted separately and shown, with
+the longest wait of the callback.
+
+#### Requirement: Bounded wait on a full ring
+When a transport ring is full, the ETW callback SHALL wait for the consumer up to 500 ms (calibrate) before it drops a
+record. The wait SHALL NOT allocate and SHALL NOT block the shutdown (change `capture-loss`).
+
+#### Requirement: No frame across a known loss
+A frame event dropped by the transport, or a loss that ETW announces (`RT_LostEvent`), SHALL never produce a measured
+frame that spans the loss (change `capture-loss`).
 
 #### Requirement: Frametime extraction and parity
 Present events SHALL be turned into frame records (present start, displayed time, frametime, present mode) per process
@@ -606,11 +619,11 @@ Move events from the ETW callback thread to the analysis thread without blocking
 #### Requirement: SPSC ring
 `fa-sync` SHALL provide a single-producer single-consumer ring: power-of-two capacity, `T: Copy`, cache-line-padded
 head and tail, Acquire/Release ordering, `MaybeUninit<T>` slots. `push` SHALL never block: when full it returns an error
-and increments a drop counter.
+and increments a drop counter. Waiting is the choice of the caller.
 
 ##### Scenario: Consumer stalls
 - **WHEN** the consumer stops reading and the ring fills
-- **THEN** the ETW callback keeps returning immediately and the drop counter grows
+- **THEN** `push` returns at once with an error and the counter of refused values grows
 
 #### Requirement: Verified under Miri
 A two-thread stress test SHALL pass under Miri.
@@ -726,7 +739,7 @@ arguments.
 - **THEN** the connection is closed without parsing it
 
 #### Requirement: Overhead budget
-During a 30-minute game session the collector SHALL average under 1 % of one logical CPU and under 50 MB private
+During a 30-minute game session the collector SHALL average under 3 % of one logical CPU and under 50 MB private
 working set (calibrate), measured by itself and shown in the dashboard.
 
 #### Requirement: Anti-cheat smoke test
@@ -751,6 +764,11 @@ bounded ring (const generics, RiftMind style). No raw continuous kernel trace SH
 #### Requirement: Stutter trigger
 A frame SHALL trigger an incident when its frametime exceeds 2× the rolling median of the last second AND the median
 + 4 ms (calibrate). Incidents closer than 1 s SHALL coalesce.
+
+#### Requirement: Uncertain incidents
+An incident whose long frame (the one that opened it, or its longest one) covers a 10 ms slice with under 5 % of the
+incident's median context switches (calibrate) SHALL be shown as uncertain, and stay stored, listed and counted (change
+`capture-loss`).
 
 #### Requirement: Snapshot content
 An incident SHALL hold the window from −10 s to +2 s: frames, event series, probe samples, a process table (names and

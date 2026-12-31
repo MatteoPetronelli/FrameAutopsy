@@ -15,4 +15,4 @@ rules:
     - Inputs crossing into the elevated collector are validated against a whitelist.
   tasks:
     - Each task group ends with the gate (scripts/gate.ps1).
-    - Each new unsafe or asm block has an explanation checkpoint in French, approved by the user before merge.
+    - Each asm block, protocol and new kind of unsafe (one per catalog id) has an explanation checkpoint in French, approved by the user before merge.

@@ -12,6 +12,8 @@ pub mod guids {
     pub const DISKIO: u128 = 0x3d6fa8d4_fe05_11d0_9dda_00c04fd7ba7c;
     /// Classic process events: their image name is truncated to 15 bytes, so they are never a name source.
     pub const NT_PROCESS: u128 = 0x3d6fa8d0_fe05_11d0_9dda_00c04fd7ba7c;
+    /// ETW itself: events or buffers were lost before they reached us (`RT_LostEvent`, GUID read from the WMI class).
+    pub const LOST_EVENT: u128 = 0x6a399ae0_4bc6_4de9_870b_3657f8947e7e;
 }
 
 /// One event, borrowed from the ETW buffer (defined next to the callback in `fa-win`).

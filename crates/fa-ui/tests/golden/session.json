@@ -92,6 +92,7 @@
       "at_s": 0.1857257,
       "id": 1,
       "spikes": 1,
+      "uncertain": false,
       "unix_ms": 1797000000192,
       "worst_ms": 80.0
     },
@@ -99,6 +100,7 @@
       "at_s": 0.3980624,
       "id": 2,
       "spikes": 1,
+      "uncertain": false,
       "unix_ms": 1797000000404,
       "worst_ms": 80.0
     }
@@ -117,6 +119,7 @@
     }
   ],
   "start_unix_ms": 1797000000000,
+  "uncertain_incidents": 0,
   "unreadable_blocks": 0,
   "whole_session": {
     "avg_fps": 98.8736315889388,

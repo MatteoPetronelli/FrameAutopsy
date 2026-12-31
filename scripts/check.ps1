@@ -12,8 +12,8 @@ function Step($name, [scriptblock]$cmd) {
     if ($LASTEXITCODE -ne 0) { Write-Host "CHECK FAILED at: $name"; exit $LASTEXITCODE }
 }
 
-# -Crate fa,fa-win -> -p fa -p fa-win
-$pkgs = $Crate | ForEach-Object { '-p'; $_ }
+# -Crate fa,fa-win -> -p fa -p fa-win (`powershell -File` passes the list as one string)
+$pkgs = $Crate -split ',' | ForEach-Object { '-p'; $_ }
 $filter = @(); if ($Test) { $filter = @($Test) }
 
 Step 'fmt'    { cargo fmt --all -- --check }

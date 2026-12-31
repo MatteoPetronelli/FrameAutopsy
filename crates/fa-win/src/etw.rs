@@ -190,7 +190,8 @@ fn props_buf(timebase: Timebase) -> Vec<u64> {
     p.Wnode.Flags = WNODE_FLAG_TRACED_GUID;
     p.BufferSize = 128;
     p.MinimumBuffers = 8;
-    p.MaximumBuffers = 64;
+    // 32 MiB at most, allocated on demand: a game that loads can keep the consumer off the CPU for seconds.
+    p.MaximumBuffers = 256;
     p.LogFileMode = EVENT_TRACE_REAL_TIME_MODE | EVENT_TRACE_SYSTEM_LOGGER_MODE;
     p.EnableFlags = KERNEL_FLAGS;
     p.LoggerNameOffset = size_of::<EVENT_TRACE_PROPERTIES>() as u32;

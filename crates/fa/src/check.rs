@@ -11,14 +11,14 @@ use fa_probe::health::{
     CacheLine, CachePoint, CpuInfo, FrequencyInfo, HealthReport, MemoryInfo, PowerInfo,
     SCHEMA_VERSION,
 };
-use fa_probe::plan::{load_cpus, refusal_message, running_games, Deadline, TOTAL_BUDGET};
+use fa_probe::plan::{load_cpus, refusal_message, Deadline, TOTAL_BUDGET};
 use fa_probe::{freq, mem, render, store, sysinfo, verdict, wake};
 use fa_win::clock::Clock;
 use fa_win::power::{self, PowerSource};
+use fa_win::procs::games_running;
 use fa_win::thread::pin_current_thread;
 use fa_win::topology::LogicalCpu;
-use fa_win::{console, procs, topology, windows};
-use std::collections::HashMap;
+use fa_win::{console, topology};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -84,18 +84,6 @@ pub(crate) fn load_block(isa: Isa) -> u64 {
 fn health_dir() -> Result<PathBuf, Abort> {
     let base = std::env::var_os("LOCALAPPDATA").ok_or("LOCALAPPDATA is not set")?;
     Ok(PathBuf::from(base).join("FrameAutopsy").join("health"))
-}
-
-/// `(owner image name, window class)` of every visible window, and the image names, for the refusal check.
-fn games_running(matrix: &Matrix) -> Result<Vec<(fa_core::matrix::GameId, String)>, Abort> {
-    let list = procs::process_list()?;
-    let names: HashMap<u32, String> = list.iter().cloned().collect();
-    let images: Vec<String> = list.into_iter().map(|(_, n)| n).collect();
-    let wins: Vec<(String, String)> = windows::visible_windows()
-        .into_iter()
-        .filter_map(|w| names.get(&w.pid).map(|n| (n.clone(), w.class)))
-        .collect();
-    Ok(running_games(matrix, &images, &wins))
 }
 
 pub fn run() -> ExitCode {

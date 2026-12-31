@@ -11,10 +11,10 @@ use fa_capture::record::{ColdRecord, DpcKind, HotRecord};
 use fa_core::clock::{ticks_to_ns, Timebase};
 use fa_core::matrix::Matrix;
 use fa_probe::health::fr_num;
-use fa_probe::plan::running_games;
 use fa_sync::spsc::{ring, Consumer};
 use fa_win::etw::Session;
-use fa_win::{clock, console, procs, windows};
+use fa_win::procs::games_running;
+use fa_win::{clock, console};
 use std::collections::BTreeMap;
 use std::io::{self, Write};
 use std::num::NonZeroU64;
@@ -61,17 +61,6 @@ struct Tally {
 /// More frames than this in one run are counted but not kept (a 1 h run at 240 FPS is about 860 k).
 const MAX_FRAMES: usize = 2_000_000;
 
-fn games_running(matrix: &Matrix) -> io::Result<Vec<(fa_core::matrix::GameId, String)>> {
-    let list = procs::process_list()?;
-    let names: std::collections::HashMap<u32, String> = list.iter().cloned().collect();
-    let images: Vec<String> = list.into_iter().map(|(_, n)| n).collect();
-    let wins: Vec<(String, String)> = windows::visible_windows()
-        .into_iter()
-        .filter_map(|w| names.get(&w.pid).map(|n| (n.clone(), w.class)))
-        .collect();
-    Ok(running_games(matrix, &images, &wins))
-}
-
 struct Pipes {
     hot: Consumer<HotRecord>,
     cold: Consumer<ColdRecord>,
@@ -94,6 +83,7 @@ impl Pipes {
                 HotRecord::Present { .. } | HotRecord::DxgPresent { .. } => {
                     self.tally.present_events += 1
                 }
+                HotRecord::FramesLost => {}
             }
             if let Some(f) = self.extractor.push(&r) {
                 if self.tally.frames.len() < MAX_FRAMES {
@@ -168,6 +158,7 @@ fn run_inner(args: Args) -> io::Result<ExitCode> {
     let elapsed = start.elapsed();
     let losses = session.losses();
     let panics = session.handler_panics();
+    stats.stop_waiting();
     drop(session);
     pipes.drain();
     let s = stats.snapshot();
@@ -188,8 +179,13 @@ fn run_inner(args: Args) -> io::Result<ExitCode> {
         (l.events_lost, l.log_buffers_lost, l.realtime_buffers_lost)
     });
     println!(
-        "Pertes : file chaude {}, file froide {} ; ETW : événements {el}, tampons {lb} + {rb} ; paniques du gestionnaire {panics}.",
-        s.hot_dropped, s.cold_dropped
+        "Pertes : images {}, activité du noyau {}, file froide {} ; ETW : événements {el}, tampons {lb} + {rb} ; paniques du gestionnaire {panics}. \
+         Plus longue attente de l'analyse : {} ms ; temps processeur du thread ETW : {} ms.",
+        s.frames_dropped,
+        s.hot_dropped,
+        s.cold_dropped,
+        s.longest_wait_us.div_ceil(1000),
+        s.cpu_100ns / 10_000
     );
     let t = &pipes.tally;
     println!(

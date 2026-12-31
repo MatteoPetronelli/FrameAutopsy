@@ -39,6 +39,8 @@ pub fn fresh(status: &[u64; STATUS_WORDS], now_ms: u64) -> bool {
 #[derive(Default)]
 pub struct Source {
     sub: Option<Subscriber>,
+    /// The collector runs, but another version of it.
+    pub other_version: bool,
     names: HashMap<u32, String>,
 }
 
@@ -46,7 +48,11 @@ impl Source {
     /// `None` when the collector is not running.
     pub fn read(&mut self, now_ms: u64) -> Option<Live> {
         if self.sub.is_none() {
-            self.sub = Subscriber::open(SHM_NAME).ok();
+            let s = Subscriber::open(SHM_NAME);
+            self.other_version = s
+                .as_ref()
+                .is_err_and(|e| e.kind() == std::io::ErrorKind::Unsupported);
+            self.sub = s.ok();
         }
         let live = self.sub.as_ref().and_then(|s| {
             let mut status = [0; STATUS_WORDS];

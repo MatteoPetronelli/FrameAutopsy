@@ -6,6 +6,7 @@ pub mod analysis;
 pub mod config;
 pub mod log;
 pub mod overhead;
+mod pace;
 pub mod probes;
 pub mod run;
 pub use fa_core::status;

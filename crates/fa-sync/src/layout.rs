@@ -8,8 +8,9 @@ use crate::seqlock::{region_bytes, word, SeqReader, SeqWriter, Stale};
 use std::sync::atomic::Ordering;
 
 pub const MAGIC: u64 = 0x4641_5348_4D45_4D31; // "FASHMEM1"
-pub const VERSION: u64 = 1;
-pub const STATUS_WORDS: usize = 16;
+/// Raise it with any change of the slots: a reader of another version must refuse the mapping.
+pub const VERSION: u64 = 2;
+pub const STATUS_WORDS: usize = 24;
 pub const PROBE_WORDS: usize = 32;
 /// Frametime slot: word 0 = frames published so far, words 1.. = ring of the latest frametimes (ns).
 pub const FRAME_WORDS: usize = 514;

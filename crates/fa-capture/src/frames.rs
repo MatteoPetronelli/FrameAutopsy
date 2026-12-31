@@ -77,6 +77,11 @@ impl FrameExtractor {
                 }
                 (ts, pid, window, true, flip_interval.min(255) as u8)
             }
+            HotRecord::FramesLost => {
+                // The lost event may belong to any swap chain: each one starts a new chain, which costs one frame.
+                self.last.clear();
+                return None;
+            }
             _ => return None,
         };
         if self.last.len() >= MAX_KEYS {
@@ -89,9 +94,17 @@ impl FrameExtractor {
                 self.last.clear();
             }
         }
-        let prev = self.last.insert((pid, id, dxgkrnl), ts)?;
-        // A timestamp that goes backwards (it cannot within one session) is dropped rather than made into a frame.
-        let frametime = ts.checked_sub(prev)?;
+        let key = (pid, id, dxgkrnl);
+        // `ProcessTrace` does not guarantee the order. An earlier event makes no frame and does not become the reference,
+        // or the next frame would be too long. Beyond the window the reference itself is suspect: start again.
+        if self
+            .last
+            .get(&key)
+            .is_some_and(|&prev| ts < prev && prev - ts <= self.window)
+        {
+            return None;
+        }
+        let frametime = ts.checked_sub(self.last.insert(key, ts)?)?;
         Some(Frame {
             ts,
             pid,
@@ -207,6 +220,25 @@ mod tests {
         let mut f = FrameExtractor::new(SEC);
         f.push(&dxgi(1000, 1, 7));
         assert_eq!(f.push(&dxgi(900, 1, 7)), None);
+        // The next frame is measured from 1000, not from 900.
+        assert_eq!(f.push(&dxgi(1100, 1, 7)).unwrap().frametime, 100);
+        // A reference more than the window ahead is not trusted: the chain starts again.
+        f.push(&dxgi(5 * SEC, 1, 7));
+        assert_eq!(f.push(&dxgi(2000, 1, 7)), None);
+        assert_eq!(f.push(&dxgi(2100, 1, 7)).unwrap().frametime, 100);
+    }
+
+    #[test]
+    fn a_loss_marker_restarts_every_chain() {
+        let mut f = FrameExtractor::new(SEC);
+        f.push(&dxgi(1000, 1, 7));
+        f.push(&dxgi(1000, 1, 8));
+        f.push(&krnl(1000, 4, 9));
+        assert_eq!(f.push(&HotRecord::FramesLost), None);
+        assert_eq!(f.push(&dxgi(1200, 1, 7)), None);
+        assert_eq!(f.push(&dxgi(1200, 1, 8)), None);
+        assert_eq!(f.push(&krnl(1200, 4, 9)), None);
+        assert_eq!(f.push(&dxgi(1300, 1, 7)).unwrap().frametime, 100);
     }
 
     #[test]

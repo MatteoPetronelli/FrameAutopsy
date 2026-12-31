@@ -4,6 +4,7 @@
 pub mod command;
 pub mod health;
 pub mod health_text;
+pub mod hole;
 pub mod matrix;
 pub mod probe_plan;
 pub mod series;

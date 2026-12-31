@@ -32,13 +32,19 @@ pub struct Subscriber {
 }
 
 impl Subscriber {
-    /// Opens the mapping read-only and validates its header.
+    /// Opens the mapping read-only and validates its header. `ErrorKind::Unsupported`: written by another version.
     pub fn open(name: &str) -> io::Result<Self> {
         let region = SharedRegion::open_read(name, total_bytes())?;
         // SAFETY: the view is `total_bytes()` readable, page-aligned bytes that live as long as `_region`, which this
         // struct keeps; the reader only loads.
         let reader = unsafe { ShmReader::open(region.as_ptr(), total_bytes()) }.map_err(
-            |e: LayoutError| io::Error::new(io::ErrorKind::InvalidData, format!("{e:?}")),
+            |e: LayoutError| {
+                let kind = match e {
+                    LayoutError::BadVersion | LayoutError::BadSize => io::ErrorKind::Unsupported,
+                    LayoutError::BadMagic | LayoutError::TooSmall => io::ErrorKind::InvalidData,
+                };
+                io::Error::new(kind, format!("{e:?}"))
+            },
         )?;
         Ok(Self {
             reader,
@@ -64,5 +70,22 @@ mod tests {
         let mut out = [0u64; STATUS_WORDS];
         s.reader.read_status(&mut out, 10).unwrap();
         assert_eq!(out, w);
+    }
+
+    #[test]
+    fn a_mapping_of_the_previous_version_is_refused_as_such() {
+        use std::sync::atomic::Ordering;
+        let name = format!("Local\\FaOldLayout{}", std::process::id());
+        // The size of version 1: a status slot of 16 words.
+        let bytes = total_bytes() - 8 * (STATUS_WORDS - 16);
+        let region =
+            SharedRegion::create(&name, bytes, "D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GR;;;WD)").unwrap();
+        for (i, v) in [crate::layout::MAGIC, 1, bytes as u64].iter().enumerate() {
+            // SAFETY: the first three words lie inside the fresh, page-aligned view, which outlives this use.
+            let w = unsafe { crate::seqlock::word(region.as_ptr().cast(), i) };
+            w.store(*v, Ordering::Release);
+        }
+        let e = Subscriber::open(&name).err().expect("refused");
+        assert_eq!(e.kind(), io::ErrorKind::Unsupported, "{e}");
     }
 }

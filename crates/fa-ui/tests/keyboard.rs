@@ -117,7 +117,7 @@ fn every_view_opens_with_the_keyboard_alone() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("health")).unwrap();
     let mut s = common::open(&dir.join("store.db"));
-    common::session(&mut s, "Jeu test", 1_797_000_000_000, 5_000, 2_000);
+    common::session_with(&mut s, "Jeu test", 1_797_000_000_000, 5_000, 2_000, true);
     let ctx = egui::Context::default();
     let app = App::with_reader(
         &ctx,
@@ -135,6 +135,8 @@ fn every_view_opens_with_the_keyboard_alone() {
     w.wait("Jeu test");
     let first_session = fa_ui::data::date(1_797_000_000_000);
     w.open(&first_session, "Incident 1");
+    let s = w.frame(vec![]);
+    assert!(s.contains("Attention : 2 incident(s)") && s.contains("mesure incertaine"));
     let met = w.tab_to("JSON");
     let met = met.join("|");
     for want in [
@@ -153,6 +155,7 @@ fn every_view_opens_with_the_keyboard_alone() {
     w.open("Zoom avant", "de 0:0");
     assert!(!w.frame(vec![]).contains("de 0:00 à 0:35"));
     let s = w.open("Incident 2", "Processus présents");
+    assert!(s.contains("Mesure incertaine"));
     assert!(s.contains("Pire image : 80,0 ms") && s.contains("Changements de contexte"));
     w.key(Key::Escape);
     w.wait("Retour aux sessions");
@@ -164,14 +167,20 @@ fn every_view_opens_with_the_keyboard_alone() {
 
 #[test]
 fn incident_markers_differ_by_shape_and_label() {
-    let m = |worst_ms| Marker {
+    let m = |worst_ms, uncertain| Marker {
         id: 4,
         ts_ms: 0,
         at_s: 1.0,
         worst_ms,
         spikes: 1,
+        uncertain,
     };
-    let (ok, bad) = (marker_look(&m(Some(30.0))), marker_look(&m(None)));
+    let (ok, bad) = (
+        marker_look(&m(Some(30.0), false)),
+        marker_look(&m(None, false)),
+    );
+    let doubt = marker_look(&m(Some(30.0), true));
+    assert!(doubt.0 != ok.0 && doubt.0 != bad.0 && doubt.1.contains("incertaine"));
     assert!(ok.0 != bad.0 && ok.1 != bad.1);
     assert!(ok.1.contains('4') && bad.1.contains("illisible"));
 }

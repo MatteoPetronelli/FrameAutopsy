@@ -171,6 +171,32 @@ fn exports_match_the_golden_files() {
 }
 
 #[test]
+fn an_incident_over_lost_events_is_marked_everywhere() {
+    let dir = folder("uncertain");
+    let mut s = common::open(&dir.join("store.db"));
+    common::session_with(&mut s, "Jeu", START, 40, 20, true);
+    common::session(&mut s, "Jeu", START + 86_400_000, 40, 20);
+    let r = reader(&dir);
+    let v = r.session(START).unwrap();
+    assert!(v.markers.iter().all(|m| m.uncertain) && v.markers.len() == 2);
+    assert!(v.warning().unwrap().contains("2 incident(s)"));
+    let i = r.incident(v.markers[0].id).unwrap();
+    let dates = [START, v.row.end_ms, v.markers[0].ts_ms];
+    golden("session-uncertain.md", &session_markdown(&v), &dates);
+    golden("incident-uncertain.md", &incident_markdown(&i), &dates);
+    let j = session_json(&v);
+    assert_eq!(
+        (&j["uncertain_incidents"], &j["incidents"][0]["uncertain"]),
+        (&2.into(), &true.into())
+    );
+    assert_eq!(incident_json(&i)["uncertain"], true);
+
+    let clean = r.session(START + 86_400_000).unwrap();
+    assert_eq!(clean.warning(), None);
+    assert_eq!(session_json(&clean)["uncertain_incidents"], 0);
+}
+
+#[test]
 fn an_export_never_replaces_a_file_and_leaves_nothing_behind_on_error() {
     let dir = folder("write");
     let p = dir.join("a.md");
@@ -196,7 +222,7 @@ fn the_live_ring_is_unrolled_per_process_and_an_old_heartbeat_is_stale() {
     assert_eq!(g.iter().map(|(_, v)| v.len()).sum::<usize>(), ring);
     assert_eq!(g[0].1[0], 3.0, "oldest frame still in the ring");
     assert_eq!(*g[0].1.last().unwrap(), (total - 1) as f64);
-    let mut status = [0u64; 16];
+    let mut status = [0u64; fa_sync::layout::STATUS_WORDS];
     status[0] = 10_000;
     assert!(fresh(&status, 15_000) && !fresh(&status, 15_001));
 }

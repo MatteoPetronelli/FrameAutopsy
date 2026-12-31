@@ -32,9 +32,9 @@ change OpenSpec** (`openspec/changes/<change-id>/`), archivée quand le lot est 
   ```
   Un lot qui touche un kernel `fa-asm` ou une structure `fa-sync` lance aussi son bench
   (`cargo bench -p fa-asm --bench <module>_vs_<reference>`) et colle le résultat dans `docs/asm-unsafe-catalog.md`.
-- **Checkpoint d'explication** : chaque nouveau bloc `unsafe` ou asm est expliqué en français (ce qu'il fait, pourquoi
+- **Checkpoint d'explication** : chaque bloc asm, protocole et nouveau type d'`unsafe` (un par id du catalogue) est expliqué en français (ce qu'il fait, pourquoi
   il est correct, ce qui le casserait). Il n'est fusionné qu'après ton « compris ».
-- Skills à charger : `rust-cargo` et `ponytail` toujours. Ajouter `frameautopsy-invariants` (créé au lot 0) et
+- Skills à charger : `rust-cargo` et `ponytail` toujours. La règle `.claude/rules/unsafe-asm.md` se charge seule ; ajouter
   `frameautopsy-tos-guard` (créé au lot 1) dès qu'ils existent. Ajouter `threat-modeling` pour les lots 7 et 12, et
   `mutation-verified-testing` pour les tests de garde (matrice, `TargetProcess`, seuils).
 - Les valeurs marquées « (calibrate) » dans les spécifications sont des points de départ : le lot qui les recalibre
@@ -576,7 +576,7 @@ rules:
     - Inputs crossing into the elevated collector are validated against a whitelist.
   tasks:
     - Each task group ends with the gate (scripts/gate.ps1).
-    - Each new unsafe or asm block has an explanation checkpoint in French, approved by the user before merge.
+    - Each asm block, protocol and new kind of unsafe (one per catalog id) has an explanation checkpoint in French, approved by the user before merge.
 ```
 
 ## Annexe B : séquence d'initialisation d'OpenSpec (lot 0)

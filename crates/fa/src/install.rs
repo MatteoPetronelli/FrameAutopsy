@@ -316,6 +316,12 @@ pub fn store_cmd() -> io::Result<()> {
 pub fn status_cmd() -> ExitCode {
     let sub = match Subscriber::open(SHM_NAME) {
         Ok(s) => s,
+        Err(e) if e.kind() == io::ErrorKind::Unsupported => {
+            eprintln!(
+                "Versions différentes : ce programme et le collecteur ne viennent pas de la même version. Relancez « fa install »."
+            );
+            return ExitCode::FAILURE;
+        }
         Err(e) => {
             eprintln!(
                 "Collecteur injoignable (mémoire partagée : {e}). Est-il installé et lancé ?"
@@ -389,5 +395,9 @@ mod tests {
         );
         assert_eq!(x.matches("<Command>").count(), 1);
         assert!(!x.contains("target"), "no build directory in the task");
+        assert!(
+            x.contains("<Priority>7</Priority>"),
+            "below normal: never ahead of the game"
+        );
     }
 }

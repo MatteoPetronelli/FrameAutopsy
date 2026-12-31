@@ -7,6 +7,7 @@ use crate::config::read_options;
 use crate::config::{pipe_sddl, read_sid, shm_sddl};
 use crate::log::Log;
 use crate::overhead::Overhead;
+use crate::pace::Pace;
 use crate::probes::Probes;
 use crate::status::*;
 use crate::worker::{Job, Worker};
@@ -14,7 +15,7 @@ use fa_capture::capture::Capture;
 use fa_capture::frames::FrameExtractor;
 use fa_capture::modules::ModuleMap;
 use fa_capture::processes::ProcessTable;
-use fa_capture::record::{ColdRecord, HotRecord};
+use fa_capture::record::{ColdRecord, HotRecord, ProcessKind};
 use fa_core::clock::Timebase;
 use fa_core::command::{encode_reply, Command, IdTable, Reply};
 use fa_core::matrix::GameId;
@@ -24,14 +25,17 @@ use fa_storage::Retention;
 use fa_sync::layout::{FRAME_WORDS, PROBE_WORDS, STATUS_WORDS};
 use fa_sync::shared::Publisher;
 use fa_sync::spsc::{ring, Consumer};
-use fa_win::etw::Session;
+use fa_win::etw::{Losses, Session};
 use fa_win::pipe::{PipeError, PipeServer};
+use fa_win::windows::WindowInfo;
 use fa_win::{clock, console, procs, selfstat, windows};
 use std::hash::{BuildHasher, Hasher};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::mpsc::TrySendError;
+use std::sync::mpsc::{
+    sync_channel, Receiver, RecvTimeoutError, SyncSender, TryRecvError, TrySendError,
+};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -60,8 +64,12 @@ struct Counters {
 
 /// One ETW session and the rings behind it; dropping it stops the observation.
 struct Observer {
-    /// Held for its `Drop`: ends the ETW session.
-    _session: Session,
+    /// Its `Drop` ends the ETW session.
+    session: Session,
+    /// What ETW lost, refreshed with the 2 s check.
+    losses: Losses,
+    /// A process started or stopped, or events were lost, since the process list was read.
+    processes_changed: bool,
     hot: Consumer<HotRecord>,
     cold: Consumer<ColdRecord>,
     extractor: FrameExtractor,
@@ -74,7 +82,8 @@ struct Observer {
 
 impl Observer {
     fn start() -> io::Result<Self> {
-        let (hot_p, hot) = ring(1 << 16);
+        // 4 MiB: 1.3 s of the busiest play measured (97 000 events/s). ETW holds the rest; 8 MiB broke the memory budget.
+        let (hot_p, hot) = ring(1 << 17);
         let (cold_p, cold) = ring(1 << 16);
         let mut capture = Capture::new(hot_p, cold_p);
         let stats = capture.shared_stats();
@@ -86,7 +95,9 @@ impl Observer {
             clock::qpc_freq()
         };
         Ok(Self {
-            _session: session,
+            session,
+            losses: Losses::default(),
+            processes_changed: true,
             hot,
             cold,
             extractor: FrameExtractor::new(hz.get()),
@@ -102,6 +113,13 @@ impl Observer {
     fn drain(&mut self, analysis: &mut Analysis, out: &mut Vec<u64>, tick_ns: impl Fn(u64) -> u64) {
         // Cold first: a context switch needs the thread that was just started.
         while let Some(r) = self.cold.pop() {
+            self.processes_changed |= matches!(
+                r,
+                ColdRecord::Process {
+                    kind: ProcessKind::Start | ProcessKind::Stop,
+                    ..
+                }
+            );
             self.processes.apply(&r);
             self.modules.apply(&r);
             analysis.cold(&r);
@@ -116,28 +134,43 @@ impl Observer {
     }
 }
 
+impl Drop for Observer {
+    /// Runs before the session closes (the fields drop after this).
+    fn drop(&mut self) {
+        self.stats.stop_waiting();
+    }
+}
+
 struct Running {
     /// No running game forbids a baseline observer (the matrix, with the user's overrides).
     allowed: bool,
-    ids: Vec<GameId>,
+    /// Every running game allows the in-game probes.
+    probes: bool,
     /// `(pid, name)` to follow: the matrix games, and `fa.exe` for the Lab.
     games: Vec<(u32, String)>,
 }
 
-fn running(matrix: &Matrix) -> io::Result<Running> {
-    let list = procs::process_list()?;
+/// The process list is the main fixed cost of the loop (about 8 ms): ETW says when it changed. The age covers a process
+/// event that was lost.
+const LIST_MAX_AGE: Duration = Duration::from_secs(30);
+
+fn list_is_stale(observing: bool, changed: bool, age: Option<Duration>) -> bool {
+    !observing || changed || age.is_none_or(|a| a >= LIST_MAX_AGE)
+}
+
+/// `windows` is read at each check: the window that identifies Minecraft appears long after its process.
+fn running(matrix: &Matrix, list: &[(u32, String)], windows: &[WindowInfo]) -> Running {
     let names: std::collections::HashMap<u32, String> = list.iter().cloned().collect();
-    let images: Vec<String> = list.into_iter().map(|(_, n)| n).collect();
-    let wins: Vec<(String, String)> = windows::visible_windows()
-        .into_iter()
-        .filter_map(|w| names.get(&w.pid).map(|n| (n.clone(), w.class)))
+    let images: Vec<String> = list.iter().map(|(_, n)| n.clone()).collect();
+    let wins: Vec<(String, String)> = windows
+        .iter()
+        .filter_map(|w| names.get(&w.pid).map(|n| (n.clone(), w.class.clone())))
         .collect();
     let ids: Vec<GameId> = running_games(matrix, &images, &wins)
         .into_iter()
         .map(|(g, _)| g)
         .collect();
     let mut games = Vec::new();
-    let windows = windows::visible_windows();
     for (pid, name) in &names {
         let own_windows: Vec<(String, String)> = windows
             .iter()
@@ -156,11 +189,62 @@ fn running(matrix: &Matrix) -> io::Result<Running> {
     let allowed = ids
         .iter()
         .all(|g| Item::BASELINE.iter().all(|it| matrix.enabled(*g, *it)));
-    Ok(Running {
+    Running {
         allowed,
-        ids,
+        probes: probes_allowed(true, matrix, &ids),
         games,
-    })
+    }
+}
+
+/// What the analysis thread tells the survey thread.
+#[derive(Default)]
+struct Ask {
+    observing: AtomicBool,
+    processes_changed: AtomicBool,
+}
+
+const SURVEY_EVERY: Duration = Duration::from_secs(2);
+
+/// The slow work of the collector (matrix file, process and window lists, log writes), away from the analysis thread: a
+/// disk or a lock that is late there would fill the rings. Sends `None` when the processes cannot be listed; ends when
+/// the analysis thread drops its end of `lines`.
+fn survey(
+    ask: &Ask,
+    lines: &Receiver<String>,
+    found: &SyncSender<Option<Running>>,
+    log: &Mutex<Log>,
+) {
+    let mut list: Option<(Instant, Vec<(u32, String)>)> = None;
+    let mut next = Instant::now();
+    loop {
+        match lines.recv_timeout(next.saturating_duration_since(Instant::now())) {
+            Ok(l) => {
+                log.lock().unwrap().line(&l);
+                // A stream of lines must not hold the survey back.
+                if Instant::now() < next {
+                    continue;
+                }
+            }
+            Err(RecvTimeoutError::Timeout) => {}
+            Err(RecvTimeoutError::Disconnected) => return,
+        }
+        next = Instant::now() + SURVEY_EVERY;
+        let matrix = load_matrix(log);
+        // Cleared before the read: a process that starts meanwhile asks for another one.
+        let changed = ask.processes_changed.swap(false, Ordering::Relaxed);
+        if list_is_stale(
+            ask.observing.load(Ordering::Relaxed),
+            changed,
+            list.as_ref().map(|(at, _)| at.elapsed()),
+        ) {
+            list = procs::process_list().ok().map(|l| (Instant::now(), l));
+        }
+        let running = list
+            .as_ref()
+            .map(|(_, l)| running(&matrix, l, &windows::visible_windows()));
+        // Full: the analysis thread is late, it gets the next one.
+        let _ = found.try_send(running);
+    }
 }
 
 fn local_app_data() -> Option<PathBuf> {
@@ -309,7 +393,7 @@ pub fn run(data: &Path) -> io::Result<()> {
             .checked_sub(Duration::from_secs(60))
             .unwrap_or_else(Instant::now)
     };
-    let (mut last_check, mut last_pub) = (long_ago(), Instant::now());
+    let mut last_pub = Instant::now();
     let mut dirty = false;
     let options = read_options(data);
     let mut retention = Retention::default();
@@ -330,37 +414,64 @@ pub fn run(data: &Path) -> io::Result<()> {
     let mut dropped_jobs = 0u64;
     let mut lost_logged = 0u64;
     let mut overhead = Overhead::default();
+    let mut etw_overhead = Overhead::default();
     let mut last_own = long_ago();
 
+    let ask = Arc::new(Ask::default());
+    let (lines, lines_rx) = sync_channel::<String>(256);
+    let (found_tx, found) = sync_channel(1);
+    let survey_thread = {
+        let (a, l) = (ask.clone(), log.clone());
+        std::thread::spawn(move || survey(&a, &lines_rx, &found_tx, &l))
+    };
+    // Never waits: a line is dropped when the disk is far behind.
+    let say = |l: String| {
+        let _ = lines.try_send(l);
+    };
+    let mut pace = Pace::new(Instant::now());
+
     while !console::ctrl_c_requested() {
-        if last_check.elapsed() >= Duration::from_secs(2) {
-            last_check = Instant::now();
-            let matrix = load_matrix(&log);
-            let games = running(&matrix).ok();
+        let news = match found.try_recv() {
+            Ok(g) => Some(g),
+            Err(TryRecvError::Empty) => None,
+            // Nobody checks the matrix any more: stop observing.
+            Err(TryRecvError::Disconnected) => Some(None),
+        };
+        if let Some(games) = news {
             let want = games.as_ref().is_some_and(|g| g.allowed);
             if want && observer.is_none() {
                 match Observer::start() {
                     Ok(o) => {
-                        log.lock().unwrap().line("observation started");
+                        say("observation started".into());
                         analysis = Some(Analysis::new(o.hz, 0));
                         observer = Some(o);
                     }
-                    Err(e) => log
-                        .lock()
-                        .unwrap()
-                        .line(&format!("observation failed to start: {e}")),
+                    Err(e) => say(format!("observation failed to start: {e}")),
                 }
             } else if !want && observer.is_some() {
                 observer = None;
                 // Nothing observed next to a game that forbids it is kept.
                 analysis = None;
-                log.lock()
-                    .unwrap()
-                    .line("observation stopped: a running game forbids a baseline item");
+                say("observation stopped: a running game forbids a baseline item".into());
             }
-            probing = games
-                .as_ref()
-                .is_some_and(|g| probes_allowed(options.probes, &matrix, &g.ids));
+            ask.observing.store(observer.is_some(), Ordering::Relaxed);
+            pace.step("observation");
+            if let Some(o) = &mut observer {
+                if let Ok(l) = o.session.losses() {
+                    if l != o.losses {
+                        o.processes_changed = true;
+                        say(format!(
+                            "ETW lost {} events and {} buffers so far, {} notices",
+                            l.events_lost,
+                            l.log_buffers_lost + l.realtime_buffers_lost,
+                            o.stats.snapshot().loss_notices
+                        ));
+                    }
+                    o.losses = l;
+                }
+            }
+            pace.step("ETW losses");
+            probing = options.probes && games.as_ref().is_some_and(|g| g.probes);
             if let (Some(a), Some(g)) = (analysis.as_mut(), games) {
                 let now = unix_ms();
                 let mut summaries = a.set_games(&g.games, now);
@@ -373,7 +484,7 @@ pub fn run(data: &Path) -> io::Result<()> {
                 }
                 if a.lost_frames() > lost_logged {
                     lost_logged = a.lost_frames();
-                    log.lock().unwrap().line(&format!(
+                    say(format!(
                         "frametimes: {lost_logged} frames not recorded, the worker is late"
                     ));
                 }
@@ -387,7 +498,15 @@ pub fn run(data: &Path) -> io::Result<()> {
                 a.recycle_block(b);
             }
             batch.clear();
+            pace.step("jobs");
             o.drain(a, &mut batch, tick_ns);
+            if o.processes_changed {
+                o.processes_changed = false;
+                ask.processes_changed.store(true, Ordering::Relaxed);
+            }
+            if let Some(late) = pace.drained() {
+                say(late);
+            }
             if let Some(p) = &probes {
                 while let Ok((cpu, khz)) = p.samples.try_recv() {
                     a.probe(cpu, khz);
@@ -415,7 +534,7 @@ pub fn run(data: &Path) -> io::Result<()> {
                     | TrySendError::Disconnected(Job::Series { series, .. }),
                 ) = worker.jobs.try_send(job)
                 {
-                    log.lock().unwrap().line(&format!(
+                    say(format!(
                         "frametimes lost: {} frames, the worker is late",
                         series.block.frames.len()
                     ));
@@ -440,9 +559,7 @@ pub fn run(data: &Path) -> io::Result<()> {
                         a.pool.recycle(snapshot);
                     }
                 }
-                log.lock()
-                    .unwrap()
-                    .line(&format!("thread map: {} threads", a.threads.len()));
+                say(format!("thread map: {} threads", a.threads.len()));
             }
             for f in &batch {
                 frames_ring[1 + (total as usize) % (FRAME_WORDS - 1)] = *f;
@@ -455,6 +572,9 @@ pub fn run(data: &Path) -> io::Result<()> {
             last_own = Instant::now();
             if let Ok(u) = selfstat::own_usage() {
                 overhead.sample(u.cpu_100ns, u.private_bytes);
+            }
+            if let Some(o) = &observer {
+                etw_overhead.sample(o.stats.snapshot().cpu_100ns, 0);
             }
         }
         if last_pub.elapsed() >= Duration::from_millis(100) {
@@ -473,6 +593,11 @@ pub fn run(data: &Path) -> io::Result<()> {
                 let s = o.stats.snapshot();
                 w[HOT_DROPPED] = s.hot_dropped;
                 w[COLD_DROPPED] = s.cold_dropped;
+                w[FRAMES_DROPPED] = s.frames_dropped;
+                w[LONGEST_WAIT_US] = s.longest_wait_us;
+                w[ETW_EVENTS_LOST] = u64::from(o.losses.events_lost);
+                w[ETW_BUFFERS_LOST] = u64::from(o.losses.log_buffers_lost)
+                    + u64::from(o.losses.realtime_buffers_lost);
                 w[EVENTS] = s.events;
                 w[TSC] = u64::from(o.tsc);
                 w[OBSERVING] = 1;
@@ -485,6 +610,7 @@ pub fn run(data: &Path) -> io::Result<()> {
             w[CMD_OK] = counters.cmd_ok.load(Ordering::Relaxed);
             w[CMD_REJECTED] = counters.cmd_rejected.load(Ordering::Relaxed);
             w[CPU_PERMILLE] = overhead.cpu_permille();
+            w[ETW_CPU_PERMILLE] = etw_overhead.cpu_permille();
             w[PRIVATE_KIB] = overhead.private_kib();
             w[PRIVATE_PEAK_KIB] = overhead.peak_kib();
             w[BASELINE_OK] = u64::from(baseline_ok);
@@ -495,13 +621,18 @@ pub fn run(data: &Path) -> io::Result<()> {
         }
         // No probe while nothing is observed.
         if observer.is_none() {
+            pace = Pace::new(Instant::now()); // nothing to drain, so nothing is late
             if let Some(p) = &probes {
                 p.mask.store(0, Ordering::Relaxed);
             }
         }
+        pace.step("publication");
         std::thread::sleep(Duration::from_millis(20));
+        pace.step("sleep");
     }
     drop(observer);
+    drop(lines);
+    let _ = survey_thread.join();
     if let Some(p) = probes {
         p.stop();
     }
@@ -510,4 +641,58 @@ pub fn run(data: &Path) -> io::Result<()> {
     let _ = pipe_thread.join();
     log.lock().unwrap().line("collector stopped");
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_process_list_is_read_again_when_it_may_have_changed() {
+        let young = Some(Duration::from_secs(2));
+        assert!(!list_is_stale(true, false, young));
+        assert!(list_is_stale(true, true, young));
+        assert!(list_is_stale(false, false, young), "no process events");
+        assert!(list_is_stale(true, false, Some(LIST_MAX_AGE)));
+        assert!(list_is_stale(true, false, None), "never read, or failed");
+    }
+
+    #[test]
+    fn the_survey_answers_writes_the_lines_and_ends_with_the_analysis() {
+        let d = std::env::temp_dir().join(format!("fa-survey-{}", std::process::id()));
+        let log = Mutex::new(Log::new(&d, 1 << 20));
+        let (lines, lines_rx) = sync_channel(4);
+        let (found_tx, found) = sync_channel(1);
+        std::thread::scope(|s| {
+            let (ask, log) = (Ask::default(), &log);
+            s.spawn(move || survey(&ask, &lines_rx, &found_tx, log));
+            let first = found.recv_timeout(Duration::from_secs(20)).unwrap();
+            assert!(first.is_some(), "the processes are listed at once");
+            lines.send("a line".into()).unwrap();
+            drop(lines);
+            assert!(
+                found.recv_timeout(Duration::from_secs(20)).is_err(),
+                "disconnected: the thread ended"
+            );
+        });
+        let text = std::fs::read_to_string(d.join("logs/collector.log")).unwrap();
+        assert!(text.contains("a line"), "{text}");
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    #[test]
+    fn a_game_window_that_appears_later_is_found_with_the_same_process_list() {
+        let m = Matrix::embedded().unwrap();
+        let list = [(4, "System".to_owned()), (77, "javaw.exe".to_owned())];
+        let before = running(&m, &list, &[]);
+        assert!(before.games.is_empty() && before.allowed);
+        let window = WindowInfo {
+            pid: 77,
+            title: "Minecraft".into(),
+            class: "GLFW30".into(),
+        };
+        let after = running(&m, &list, &[window]);
+        assert_eq!(after.games.len(), 1);
+        assert_eq!(after.games[0].0, 77);
+    }
 }
