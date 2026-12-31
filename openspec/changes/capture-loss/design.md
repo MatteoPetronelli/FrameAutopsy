@@ -81,6 +81,11 @@ resort: it competes with the game.
 Revised by the user on 2026-12-31: the scheduled task ran at priority 7 (below normal), and the two holes left came with a
 saturated CPU. It goes to 6 (normal) first, because another thread of the same process would starve too. Nothing goes above
 normal. If frames are still lost, the slow work moves as planned.
+Result of the second session (2026-12-31): 980 frames lost at priority 6 with the total CPU at 76 % at most. The task goes
+back to 7 and the slow work moves: a survey thread reads the matrix file, lists processes and windows and writes the
+log lines of the analysis thread, which never waits for it (bounded channels, `try_send`). If the survey thread dies, the
+observation stops: nobody checks the matrix any more. `pace.rs` logs any gap over 250 ms between two drains with its
+longest step, so that the next loss names its cause: a step of ours, or `sleep` when the thread was not scheduled.
 
 **D-7 Status slot.** All 16 words are used. The slot grows to 24 words with new ones for frame drops, ETW losses (events,
 buffers), the longest wait and the CPU of the ETW thread. The layout `VERSION` goes up with it, so an old reader fails with `BadVersion`; `fa-ui`

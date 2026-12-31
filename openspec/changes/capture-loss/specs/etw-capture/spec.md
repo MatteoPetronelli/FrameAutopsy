@@ -15,6 +15,10 @@ Events and buffers lost by ETW, and records dropped by each transport ring, SHAL
 - **WHEN** the ETW callback had to wait for the consumer
 - **THEN** the longest wait is shown by `fa capture` and `fa collector status`
 
+#### Scenario: Late analysis named
+- **WHEN** the collector leaves its rings undrained for 250 ms or more (calibrate) while it observes
+- **THEN** its log gives the length of the gap and the longest step in it
+
 ## ADDED Requirements
 
 ### Requirement: Bounded wait on a full ring

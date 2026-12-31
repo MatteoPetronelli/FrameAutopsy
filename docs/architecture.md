@@ -152,6 +152,7 @@ attribution and storage run on the worker and may allocate.
 
 **Losses.** ETW flushes its buffers at least once a second, so events arrive in packets that can exceed the ring (65 536
 records). On a full ring the callback waits for the analysis thread while ETW buffers the following events (up to 8 MiB).
+The analysis thread reads no file and lists nothing while it observes: a survey thread does it, and writes its log lines.
 Past the limit a record is dropped and counted by class. A dropped present event leaves a marker, and no frame is measured
 across it. Losses inside ETW are counted only. The status slot (24 words, layout version 2) shows all of them, the longest
 wait and the CPU of the ETW thread. Reading an incident, `fa_core::hole` flags a long frame that covers lost events.
