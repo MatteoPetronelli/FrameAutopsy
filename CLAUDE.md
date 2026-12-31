@@ -6,7 +6,7 @@ triggered by a stutter) → act (reversible actions on *other* processes and the
 A/B blocks, exact sign-flip test on 1 % lows). Rust workspace (edition 2021), elevated headless collector + non-elevated
 egui UI. Target games: LoL, VALORANT, Fortnite, Overwatch 2, Minecraft Java (client); any other game is observe-only.
 
-**Status (2026-12-30): lots 0 to 9 done, lot 10 in progress** (`openspec list` shows the active change). Current state and
+**Status (2026-12-31): lots 0 to 9 and `capture-loss` done, lot 10 `cause-engine` next** (`openspec list` shows the active change). Current state and
 next task: `handoff.md`. History of each lot: `openspec/changes/archive/`; earn-its-place verdicts: `docs/asm-unsafe-catalog.md`.
 In-game probes stay off by default until the user's anti-cheat test covers them.
 
@@ -111,6 +111,9 @@ Full rules: `.claude/rules/unsafe-asm.md`, loaded when a file of an unsafe crate
   RTX 3060 Laptop + Intel UHD (Optimus), Windows 11 26H2 build 26300. Hybrid/dual-CCD paths use synthetic fixtures.
 - Disk: `[profile.dev] debug = "line-tables-only"` and `[profile.dev.package."*"] debug = false` from lot 0 (RiftMind's
   `target/` reached 50 GB). Never commit `target/`, `*.etl`, `*.jfr`, recordings; `lab/fixtures/` ≤ 50 MB.
+- **Look for a running game before any build, gate or bench** (`tasklist`): Claude's builds disturbed a real match on 2026-12-31.
+- OMEN AI (HP) can limit background programs, the collector included, to CPUs 0 to 3 while a game runs: when a measurement or a
+  pinning test looks wrong, read the process affinity first (4095 = free, 15 = limited).
 - Windows locks running executables: stop `fa-ui`/`fa-collector` before `cargo build`/`test`. The scheduled task runs the
   Program Files copy, so a rebuild needs `fa install` again to reach the collector.
 - Timer resolution is per-process since Windows 10 2004: not an action (only a Lab injector on the Lab itself).

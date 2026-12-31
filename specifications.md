@@ -591,7 +591,8 @@ When a transport ring is full, the ETW callback SHALL wait for the consumer up t
 record. The wait SHALL NOT allocate and SHALL NOT block the shutdown (change `capture-loss`).
 
 #### Requirement: No frame across a known loss
-A frame event dropped by the transport SHALL never produce a measured frame that spans the loss (change `capture-loss`).
+A frame event dropped by the transport, or a loss that ETW announces (`RT_LostEvent`), SHALL never produce a measured
+frame that spans the loss (change `capture-loss`).
 
 #### Requirement: Frametime extraction and parity
 Present events SHALL be turned into frame records (present start, displayed time, frametime, present mode) per process

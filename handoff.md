@@ -1,4 +1,4 @@
-# Handoff: session starter (updated 2026-12-30, during `capture-loss`)
+# Handoff: session starter (updated 2026-12-31, after `capture-loss`)
 
 This file starts a **new Claude Code session** on FrameAutopsy. The original brief of the project (vision, compliance
 constraints, asm leads) is kept aside in `handoff-origin.md`: read it only for context or scope doubts. Read `CLAUDE.md`
@@ -6,53 +6,26 @@ first (it is loaded automatically), then this file.
 
 The user speaks French (talk to them in French). Code, commits, OpenSpec artifacts and technical docs are in English.
 
-## Your task: three steps, in this order (user, 2026-12-30)
+## Your task: lot 10 `cause-engine`
 
-Stay on the local branch `lot-10-capture-loss` (never pushed): it holds this file and the change. `main` does not have
-them yet. Finish a step and get the user's answer before starting the next one.
+Scope and launch prompt in `roadmap.md`. No change exists yet: create it (`openspec-propose`) on a new local branch, present
+it in French and wait for the validation. The collector CPU target is 3 % (user, 2026-12-31).
 
-### Step 1: review the agent environment (done 2026-12-30)
+### What `capture-loss` delivered (archived `2026-12-31-capture-loss`)
 
-`CLAUDE.md` and this file were trimmed, the unsafe rules moved to `.claude/rules/unsafe-asm.md`. User decisions: delegation to
-the `dynamic-orchestrator` roles stays a rule; no deny rule on skill or environment files (the way of working evolves all the
-time); a confirmation on `git push` only when it forces. Miri in parallel was dropped: the step takes 12 s with a warm build.
-French checkpoints follow the catalog ids (asm, protocols, new kinds of `unsafe`), not every routine FFI block.
-
-### Step 2: critical review of `capture-loss` (done 2026-12-30)
-
-The user accepted the 8 points and validated the plan, then launched groups 1 to 5.
-
-### Step 3: `capture-loss`, groups 1 to 4 done, group 5 waits for the user's play session
-
-- Done, gate green after each group: the ETW callback waits on a full ring (500 ms at most), a `FramesLost` marker breaks
-  the frame chains, backwards timestamps are fixed, losses per class and the CPU of the ETW thread are in the status slot
-  (24 words, layout version 2), uncertain incidents are labelled, the process list is read only when it may have changed.
-- Play session done on 2026-12-31 (5.1, 5.2): 279 frames lost of 1.2 million, in two holes on LoL while the CPU was
-  saturated; 0 uncertain incident of 740; CPU 1.4 % (LoL), 2.7 % (Fortnite). Numbers in `docs/decisions.md` section 5.
-- The user decided on 2026-12-31: scheduled task priority 6 (normal) instead of 7, CPU target 3 % (was 1 %).
-- Second LoL session at priority 6: still 980 frames lost, total CPU at most 76 % (5 s samples): CPU starvation is not
-  supported. The user agreed to D-6: done (survey thread, `pace.rs`), and the task is back to priority 7.
-- **OMEN AI** (HP, proven by its logs) limits background programs, the collector included, to CPUs 0 to 3 at each launch of
-  LoL; the user switched it off on 2026-12-31. Check `(Get-Process fa-collector).ProcessorAffinity` (elevated): 4095 is
-  free, 15 is limited; its orders are in `%LOCALAPPDATA%\OGH\Optimizer_*.log`. **Look for a
-  running game before any build, gate or bench**: Claude's builds disturbed a VALORANT session.
-- Third LoL session: frames lost only while the game loaded or closed, with the total CPU at 95 to 100 %; the log shows the
-  analysis thread was not scheduled (`sleep`, up to 2.5 s). No loss in play. The hot ring went to
-  2^18 records (agreed).
-- Fourth LoL session, OMEN boost back on by itself: 0 loss in our rings, 4.8 million events lost **inside ETW**, no marker for
-  them, so false long frames are possible again. Private memory peak 51 MiB (budget 50). Fixed: ETW losses mark
-  the frame chains, 256 ETW buffers, hot ring of 2^17. Fifth
-  LoL session with OMEN AI off: 0 loss anywhere, CPU 1.7 %, peak 23 MiB. The `RT_LostEvent` marker was never exercised in
-  play: check `ETW lost ... notices` in the collector log after the next ETW loss.
-- **Next: 5.5, archive, `CLAUDE.md`, retro, then the user's go for the merge and the push.**
-- Known: about 1.9 % of the 2.5 % CPU is not explained by our code; `ETW thread` in the status tells how much is
-  `ProcessTrace`. Not tested: the wiring that needs a real ETW session (stop flag on close, `processes_changed`).
-- Tos-guard on 2026-12-30: PASS (O1, O2, O4, O5 unchanged, no new source, no new handle, probes still off).
-
-### After that: lot 10 `cause-engine`
-
-Scope and launch prompt in `roadmap.md`. No change exists yet: create it (`openspec-propose`), present it in French and
-wait for the validation. The 1 % CPU target is revisited with the numbers of `capture-loss`.
+- The ETW callback waits on a full ring (500 ms at most); a `FramesLost` marker breaks the frame chains on a loss in our ring
+  or announced by ETW (`RT_LostEvent`); backwards timestamps are fixed; losses per class and the CPU of the ETW thread are in
+  the status slot (24 words, layout version 2); uncertain incidents are labelled.
+- Up to 256 ETW buffers (32 MiB), hot ring of 2^17 records. A survey thread reads files, lists processes and writes the log;
+  `pace.rs` logs any gap over 250 ms between two drains with its longest step (`sleep` = the thread was not scheduled).
+- Last LoL session (OMEN AI off): 0 loss anywhere, 0 uncertain incident of 87, CPU 1.7 %, peak 23 MiB. All five sessions are
+  in `docs/decisions.md` section 5.
+- **OMEN AI** (HP, proven by its logs) limited background programs, the collector included, to CPUs 0 to 3 at each launch of
+  LoL; the user switched it off. Check `(Get-Process fa-collector).ProcessorAffinity` (elevated): 4095 is free, 15 is limited.
+  Its orders are in `%LOCALAPPDATA%\OGH\Optimizer_*.log`.
+- Not verified: the `RT_LostEvent` marker in play (look for `ETW lost ... notices` in the collector log after the next loss);
+  this build with Fortnite and VALORANT; the cause of the 30 to 50 ms bursts left in LoL. Incidents store no CPU use per
+  program, so they could not name what loaded the CPU: an input for `cause-engine`.
 
 ### What lot 9 `dashboard` delivered (archived `2026-12-30-dashboard`, spec `openspec/specs/dashboard/`)
 
@@ -89,12 +62,10 @@ Archives in `openspec/changes/archive/`, specs in `openspec/specs/`, measurement
   PresentMon CSVs, Lab journals) is gitignored; `scripts/lab-verify.ps1` writes in `measurements/lab-runs/`. The old probe CSVs of lot 3 are
   in `docs/measurements/`.
 
-## Current state (2026-12-30)
+## Current state (2026-12-31)
 
-Lots 0 to 9 are done and archived under `openspec/changes/archive/`. Lot 9 is merged into `main` and pushed to `origin`
-(`3118a18`). `openspec/specs/` holds 13 specs. The only active change is `capture-loss`, on `lot-10-capture-loss`. The
-full gate was green on 2026-12-30 after group 4 (373 tests). Until the user runs `fa install`, the lot 9 build of the
-collector stays installed and keeps recording.
+Lots 0 to 9 and `capture-loss` are done, archived under `openspec/changes/archive/` and merged into `main`. `openspec/specs/`
+holds 13 specs. No active change. The full gate was green on 2026-12-31 (376 tests). The installed collector is this build.
 
 Crates: `fa-core` (matrix, `TargetProcess`, clock math), `fa-asm` (CPUID, TSC, frequency chain, pointer chase, bandwidth,
 FMA load), `fa-win` (clock, topology, pinning, timers, PDH, memory, process list, windows, power, console, **`etw`**:
