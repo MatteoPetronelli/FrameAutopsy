@@ -57,6 +57,7 @@ cargo bench -p fa-asm --bench <module>_vs_<reference>   # when a lot touches a k
 cargo sweep --time 14             # disk hygiene (cargo-sweep)
 powershell -File scripts/check.ps1 -Crate fa,fa-win [-Test <filter>]   # inner loop: fmt + clippy + tests of these crates
 powershell -File scripts/mutate.ps1 -File <path> -Find <text> -Replace <text> -Crate <c> [-Test <filter>]   # KILLED/SURVIVED, file restored
+powershell -File scripts/play-log.ps1   # background, before a play session: CPU, disk, programs, collector -> measurements/play/<start>/
 ```
 `check.ps1` never replaces the gate at the end of a group. **Elevated runs**: dev scripts that need admin write under
 `measurements/<topic>/<run>/` and end with a `summary.txt`; give the user one PowerShell line with absolute paths (admin
@@ -111,7 +112,8 @@ Full rules: `.claude/rules/unsafe-asm.md`, loaded when a file of an unsafe crate
   RTX 3060 Laptop + Intel UHD (Optimus), Windows 11 26H2 build 26300. Hybrid/dual-CCD paths use synthetic fixtures.
 - Disk: `[profile.dev] debug = "line-tables-only"` and `[profile.dev.package."*"] debug = false` from lot 0 (RiftMind's
   `target/` reached 50 GB). Never commit `target/`, `*.etl`, `*.jfr`, recordings; `lab/fixtures/` ≤ 50 MB.
-- **Look for a running game before any build, gate or bench** (`tasklist`): Claude's builds disturbed a real match on 2026-12-31.
+- **Look for a running game before any build, check or bench** (`tasklist`): Claude's builds disturbed a real match on 2026-12-31.
+  Only the gate (before each step) and `ui-timing.ps1` refuse by themselves.
 - OMEN AI (HP) can limit background programs, the collector included, to CPUs 0 to 3 while a game runs: when a measurement or a
   pinning test looks wrong, read the process affinity first (4095 = free, 15 = limited).
 - Windows locks running executables: stop `fa-ui`/`fa-collector` before `cargo build`/`test`. The scheduled task runs the
