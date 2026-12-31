@@ -73,11 +73,14 @@ CPU at 39 000 events/s; the check every 2 s costs about 0.4 %, nearly all of it 
    15 to 18 ns per context switch.
 3. About 1.9 % out of 2.5 % is not explained by our code. The hypothesis is the work of `ProcessTrace` itself, so the CPU
    time of the ETW thread is published. The play session tells which part can still be cut.
-If 1 % is still missed, the value is recalibrated by the user, not by us.
+1 % was still missed in play (LoL 1.4 %, Fortnite 2.7 %): the user set the target to 3 % on 2026-12-31.
 
 **D-6 Late consumer.** The longest wait of the callback shows it. If it exceeds 100 ms in real play, the slow work of the
 analysis loop (process and window lists, log writes) moves to another thread. Raising the thread priority is the last
 resort: it competes with the game.
+Revised by the user on 2026-12-31: the scheduled task ran at priority 7 (below normal), and the two holes left came with a
+saturated CPU. It goes to 6 (normal) first, because another thread of the same process would starve too. Nothing goes above
+normal. If frames are still lost, the slow work moves as planned.
 
 **D-7 Status slot.** All 16 words are used. The slot grows to 24 words with new ones for frame drops, ETW losses (events,
 buffers), the longest wait and the CPU of the ETW thread. The layout `VERSION` goes up with it, so an old reader fails with `BadVersion`; `fa-ui`

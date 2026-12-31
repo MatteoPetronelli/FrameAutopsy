@@ -738,7 +738,7 @@ arguments.
 - **THEN** the connection is closed without parsing it
 
 #### Requirement: Overhead budget
-During a 30-minute game session the collector SHALL average under 1 % of one logical CPU and under 50 MB private
+During a 30-minute game session the collector SHALL average under 3 % of one logical CPU and under 50 MB private
 working set (calibrate), measured by itself and shown in the dashboard.
 
 #### Requirement: Anti-cheat smoke test

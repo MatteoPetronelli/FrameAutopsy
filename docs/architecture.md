@@ -169,7 +169,7 @@ wait and the CPU of the ETW thread. Reading an incident, `fa_core::hole` flags a
 
 | Item | Budget |
 |---|---|
-| Collector CPU, 30-min game session | < 1 % of one logical CPU on average |
+| Collector CPU, 30-min game session | < 3 % of one logical CPU on average |
 | Collector private working set | < 50 MB |
 | In-game probe duty cycle | ≤ 0.01 % per CPU, only on CPUs without game hot threads |
 | UI first frame / working set | < 300 ms / < 150 MiB (recalibrated in lot 9; measured 253 ms warm without a game, 132 MiB; an empty egui window already takes 125 MiB, `docs/decisions.md` section 5) |
